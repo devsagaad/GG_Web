@@ -605,10 +605,26 @@ body:has(.brief-wrap) .foot-cta { display: none; }
 .page-hero .prose { margin: 20px 0 0; }
 .page-cta { justify-content: flex-start; margin-top: 48px; }
 .svc h3 a:hover, .deliv h3 a:hover { color: var(--accent-text); }
+/* Pricing page: price and week-by-week tables, deliverable lists. Plain rules
+   and text, no cards or check marks, indented like .deliv. The table scrolls
+   sideways on a phone rather than squeezing its columns. */
+.ptab { margin-left: 25%; overflow-x: auto; border-top: 1px solid var(--rule); }
+.ptab table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px; line-height: 24px; }
+.ptab th, .ptab td { text-align: left; vertical-align: top; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--rule); }
+.ptab thead th { font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); }
+.ptab tbody th { font-weight: 700; color: var(--fg); white-space: nowrap; }
+.ptab td { color: var(--fg-2); }
+.ptab .amt { color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ph { margin: 48px 0 16px 25%; font-size: 18px; line-height: 26px; }
+.incl { margin: 0 0 0 25%; padding: 0; list-style: none; columns: 2; column-gap: 32px; border-top: 1px solid var(--rule); }
+.incl li { break-inside: avoid; padding: 12px 0; border-bottom: 1px solid var(--rule); color: var(--fg-2); font-size: 15px; line-height: 24px; }
+.note { margin: 16px 0 0 25%; max-width: 68ch; color: var(--fg-3); font-size: 13px; line-height: 20px; }
 @media (max-width: 760px) {
   .page-hero .facts { grid-template-columns: 1fr; gap: 16px; }
   .deliv { grid-template-columns: 1fr; margin-left: 0; }
   .prose { margin-left: 0; }
+  .ptab, .ph, .incl, .note { margin-left: 0; }
+  .incl { columns: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
