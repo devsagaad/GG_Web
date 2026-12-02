@@ -218,9 +218,63 @@
           if (t.classList.contains('cs-part')) t.querySelectorAll('.cs-k .scr').forEach(decode);
           if (t.classList.contains('cs-log')) t.querySelectorAll('.scr').forEach(function (s, i) { setTimeout(function () { decode(s); }, i * 60); });
           if (t.classList.contains('cs-stats')) t.querySelectorAll('[data-count]').forEach(count);
+          if (t.hasAttribute('data-cs-layout') && t.csPlay) t.csPlay();
         });
       }, { rootMargin: '0px 0px -12% 0px' });
-      cs.querySelectorAll('.cs-rise, .cs-glint, .cs-join, .cs-part, .cs-log, .cs-stats').forEach(function (el) { cio.observe(el); });
+      cs.querySelectorAll('.cs-rise, .cs-glint, .cs-join, .cs-part, .cs-log, .cs-stats, .cs-svg').forEach(function (el) { cio.observe(el); });
+    }
+    /* The layout rule, live: the template is re-set for each format with the
+       same maths as the guidelines. Margin = longest side / 25, three columns,
+       and the headline fills the width in steps of 8. The buttons let the
+       reader try it; the first time it is seen it runs through all three. */
+    var lay = cs.querySelector('[data-cs-layout]');
+    if (lay) {
+      var FMT = { banner: [1500, 500, 'Banner'], post: [1080, 1080, 'Post'], story: [1080, 1920, 'Story'] };
+      var sp = +lay.getAttribute('data-space'), cap = +lay.getAttribute('data-cap'), lead = +lay.getAttribute('data-lead');
+      var bd = lay.querySelector('.u-bd'), board = lay.querySelector('.u-board'), mg = lay.querySelector('.u-mg'), cols = lay.querySelectorAll('.u-col');
+      var fig = lay.closest('figure'), btns = fig.querySelectorAll('.u-fmt button'), ws = {};
+      lay.querySelectorAll('.u-w').forEach(function (g) { ws[g.getAttribute('data-w')] = { g: g, em: +g.getAttribute('data-em') }; });
+      var solve = function (f) {
+        var W = FMT[f][0], H = FMT[f][1], L = f === 'banner' ? [['SMILE', 'MORE'], ['CONFIDENTLY']] : [['SMILE'], ['MORE'], ['CONFIDENTLY']];
+        var m = Math.max(W, H) / 25, wid = 0, pos = {};
+        L.forEach(function (l) { var e = sp * (l.length - 1); l.forEach(function (w) { e += ws[w].em; }); if (e > wid) wid = e; });
+        var fs = Math.max(8, Math.floor(Math.min((W - 2 * m) / wid, (H - 2 * m) / (cap + lead * (L.length - 1))) / 8) * 8), y = m + cap * fs;
+        L.forEach(function (l) { var x = m; l.forEach(function (w) { pos[w] = [x, y]; x += (ws[w].em + sp) * fs; }); y += lead * fs; });
+        return { W: W, H: H, m: m, fs: fs, pos: pos };
+      };
+      var draw = function (s) {
+        var S = 860 / Math.max(s.W, s.H), in2 = s.W - 2 * s.m;
+        bd.setAttribute('transform', 'translate(' + (1000 - s.W * S) / 2 + ' ' + (1000 - s.H * S) / 2 + ') scale(' + S + ')');
+        board.setAttribute('width', s.W); board.setAttribute('height', s.H);
+        mg.setAttribute('x', s.m); mg.setAttribute('y', s.m); mg.setAttribute('width', in2); mg.setAttribute('height', s.H - 2 * s.m);
+        cols.forEach(function (c, i) { var x = s.m + in2 * (i + 1) / 3; c.setAttribute('x1', x); c.setAttribute('x2', x); c.setAttribute('y1', s.m); c.setAttribute('y2', s.H - s.m); });
+        for (var w in s.pos) ws[w].g.setAttribute('transform', 'translate(' + s.pos[w][0] + ' ' + s.pos[w][1] + ') scale(' + s.fs / 1000 + ')');
+      };
+      var read = function (f, s) {
+        fig.querySelector('.u-fname').textContent = FMT[f][2];
+        fig.querySelector('.u-dim').textContent = s.W + ' \u00d7 ' + s.H;
+        fig.querySelector('.u-m').textContent = Math.round(s.m * 10) / 10;
+        fig.querySelector('.u-fs').textContent = s.fs;
+        btns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-fmt') === f ? 'true' : 'false'); });
+      };
+      var cur = solve('post'), raf = 0, timers = [];
+      var go = function (f) {
+        var a = cur, b = solve(f), t0 = 0;
+        read(f, b); cancelAnimationFrame(raf);
+        if (reduce) { draw(b); cur = b; return; }
+        var L = function (p, q, k) { return p + (q - p) * k; };
+        raf = requestAnimationFrame(function step(t) {
+          if (!t0) t0 = t;
+          var k = Math.min(1, (t - t0) / 700), e = k < 0.5 ? 16 * Math.pow(k, 5) : 1 - Math.pow(-2 * k + 2, 5) / 2, s = { pos: {} };
+          ['W', 'H', 'm', 'fs'].forEach(function (p) { s[p] = L(a[p], b[p], e); });
+          for (var w in b.pos) s.pos[w] = [L(a.pos[w][0], b.pos[w][0], e), L(a.pos[w][1], b.pos[w][1], e)];
+          draw(s); cur = s;
+          if (k < 1) raf = requestAnimationFrame(step); else cur = b;
+        });
+      };
+      btns.forEach(function (b) { b.addEventListener('click', function () { timers.forEach(clearTimeout); go(b.getAttribute('data-fmt')); }); });
+      fig.querySelector('.u-fmt').hidden = false;
+      lay.csPlay = function () { [['banner', 900], ['story', 2600], ['post', 4300]].forEach(function (p) { timers.push(setTimeout(function () { go(p[0]); }, p[1])); }); };
     }
     var rail = cs.querySelector('.cs-rail');
     if (rail && 'IntersectionObserver' in window) {

@@ -718,6 +718,98 @@ body:has(.brief-wrap) .foot-cta { display: none; }
 .cs-next a:hover .disp { color: var(--accent-text); }
 .cs-next a:hover .arr { transform: translateX(16px); }
 
+/* ---------- case study art: inline SVG scenes ----------
+   Case study visuals are inline SVG built from the client's own vectors
+   (tools/build-<client>-case.py), so each part moves on its own. Same rules
+   as above: visible without script, played once when .in arrives, and each
+   motion has a job:
+     .u-st     rainbow stripes run in, inner to outer   the brand's own rainbow
+     .u-open   the canopy spreads from the shaft        the mark is an umbrella
+     .u-l      letters rise one by one                  the name, read in order
+     .u-pan    the blue panel wipes in                  the same mark, reversed
+     .u-tile   tiles land, then .u-x stamps a cross      the rule rejects pairs
+     .u-c      a letter C slides out to each side       clear space is measured
+     .u-ln     lines wipe in, left to right             type read top to bottom
+     .u-bar    bars grow to x4, x2, x1                  the type scale itself
+     .u-sw     swatches rise, .u-chip follow            core first, then accents
+     .u-win    the browser and phone settle in          the site on the system
+   The layout template is re-set by glint-ui.js, frame by frame. */
+.cs-art { line-height: 0; }
+.cs-art svg { display: block; width: 100%; height: auto; }
+.u-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.cs-pair-top { align-items: start; }
+.u-t { font-family: var(--f-mono); font-size: 22px; letter-spacing: 0.02em; }
+.u-t2 { font-size: 18px; }
+.u-big { font-size: 34px; font-weight: 700; }
+.u-type .u-t { fill: #1E2226; }
+.u-type .u-t2 { fill: #6B747A; }
+.u-palette .u-t2 { fill: var(--fg-2); }
+.u-layout .u-mg, .u-layout .u-col { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; stroke-dasharray: 6 6; vector-effect: non-scaling-stroke; }
+.u-fmt { display: flex; gap: 2px; width: max-content; margin-top: 12px; padding: 4px; border: 1px solid var(--rule); border-radius: var(--r-sm); }
+.u-fmt[hidden] { display: none; }
+.u-fmt button { padding: 8px 12px; border: 0; border-radius: var(--r-xs); background: none; color: var(--fg-3); font: 700 11px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: color 100ms linear, background-color 180ms var(--ease); }
+.u-fmt button:hover { color: var(--fg); }
+.u-fmt button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.u-fmt button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.u-read .data { color: var(--fg); }
+
+.u-open, .u-l, .u-pan, .u-tile, .u-x, .u-box, .u-bar rect, .u-sw, .u-nav, .u-cta { transform-box: fill-box; }
+.cs-motion .cs-svg:not(.in) .u-st { clip-path: inset(0 0 100% 0); }
+.cs-motion .cs-svg.in .u-st { transition: clip-path 1000ms var(--ease-sharp) calc(200ms + var(--i) * 140ms); }
+.cs-motion .u-cover:not(.in) .u-cloud { transform: translateY(160px); }
+.cs-motion .u-cover.in .u-cloud { transition: transform 900ms var(--ease-sharp); }
+
+.u-open { transform-origin: 50% 0; }
+.cs-motion .u-lockups:not(.in) .u-open { transform: scale(0.08, 0.5); opacity: 0; }
+.cs-motion .u-lockups.in .u-open { transition: transform 800ms var(--ease-sharp) 150ms, opacity 160ms linear 150ms; }
+.cs-motion .u-lockups.in .u-st { transition-delay: calc(750ms + var(--i) * 110ms); transition-duration: 600ms; }
+.cs-motion .u-lockups:not(.in) .u-l { transform: translateY(70%); opacity: 0; }
+.cs-motion .u-lockups.in .u-l { transition: transform 520ms var(--ease-sharp) calc(1000ms + var(--i) * 45ms), opacity 160ms linear calc(1000ms + var(--i) * 45ms); }
+.cs-motion .u-lockups.in .u-l2 { transition-delay: calc(1400ms + var(--i) * 25ms); }
+.u-pan { transform-origin: 0 50%; }
+.cs-motion .u-lockups:not(.in) .u-pan { transform: scaleX(0); }
+.cs-motion .u-lockups.in .u-pan { transition: transform 700ms var(--ease-sharp) 1500ms; }
+.cs-motion .u-lockups:not(.in) .u-rev { opacity: 0; transform: translateY(16px); }
+.cs-motion .u-lockups.in .u-rev { transition: opacity 300ms var(--ease) 2100ms, transform 500ms var(--ease-sharp) 2100ms; }
+
+.u-tile, .u-x { transform-origin: 50% 50%; }
+.cs-motion .u-pairs:not(.in) .u-tile { transform: scale(0.7); opacity: 0; }
+.cs-motion .u-pairs.in .u-tile { transition: transform 420ms var(--ease-sharp) calc(var(--d) * 60ms), opacity 160ms linear calc(var(--d) * 60ms); }
+.cs-motion .u-pairs:not(.in) .u-x { transform: scale(2.4); opacity: 0; }
+.cs-motion .u-pairs.in .u-x { transition: transform 260ms var(--ease-sharp) calc(700ms + var(--d) * 60ms), opacity 100ms linear calc(700ms + var(--d) * 60ms); }
+
+.u-box { transform-origin: 50% 50%; }
+.cs-motion .u-clear:not(.in) .u-box { transform: scale(0.88); opacity: 0; }
+.cs-motion .u-clear.in .u-box { transition: transform 700ms var(--ease-sharp) 200ms, opacity 200ms linear 200ms; }
+.cs-motion .u-clear:not(.in) .u-in { opacity: 0; }
+.cs-motion .u-clear.in .u-in { transition: opacity 400ms var(--ease) 100ms; }
+.cs-motion .u-clear:not(.in) .u-c { transform: translate(calc(var(--x) * 70px), calc(var(--y) * 70px)); opacity: 0; }
+.cs-motion .u-clear.in .u-c { transition: transform 600ms var(--ease-sharp) 650ms, opacity 200ms linear 650ms; }
+
+.cs-motion .cs-svg:not(.in) .u-ln { clip-path: inset(0 100% 0 0); }
+.cs-motion .cs-svg.in .u-ln { transition: clip-path 700ms var(--ease-sharp) calc(200ms + var(--i) * 90ms); }
+.u-bar rect { transform-origin: 0 50%; }
+.cs-motion .u-type:not(.in) .u-bar rect { transform: scaleX(0); }
+.cs-motion .u-type.in .u-bar rect { transition: transform 600ms var(--ease-sharp) calc(300ms + var(--i) * 150ms); }
+
+.u-sw { transform-origin: 50% 100%; }
+.cs-motion .u-palette:not(.in) .u-sw { transform: scaleY(0); }
+.cs-motion .u-palette.in .u-sw { transition: transform 700ms var(--ease-sharp) calc(var(--i) * 120ms); }
+.cs-motion .u-palette:not(.in) .u-chip { transform: translateY(30px); opacity: 0; }
+.cs-motion .u-palette.in .u-chip { transition: transform 420ms var(--ease-sharp) calc(500ms + var(--i) * 35ms), opacity 160ms linear calc(500ms + var(--i) * 35ms); }
+
+.cs-motion .u-site:not(.in) .u-win { transform: translateY(40px); opacity: 0; }
+.cs-motion .u-site.in .u-win { transition: transform 700ms var(--ease-sharp), opacity 200ms linear; }
+.cs-motion .u-site.in .u-win2 { transition-delay: 150ms; }
+.cs-motion .u-site.in .u-st { transition-delay: calc(500ms + var(--i) * 140ms); }
+.cs-motion .u-site.in .u-ln { transition-delay: calc(700ms + var(--i) * 80ms); }
+.u-nav { transform-origin: 50% 50%; }
+.cs-motion .u-site:not(.in) .u-nav { transform: scaleX(0); }
+.cs-motion .u-site.in .u-nav { transition: transform 600ms var(--ease-sharp) 500ms; }
+.u-cta { transform-origin: 0 50%; }
+.cs-motion .u-site:not(.in) .u-cta { transform: scale(0.6); opacity: 0; }
+.cs-motion .u-site.in .u-cta { transition: transform 420ms var(--ease-sharp) 1400ms, opacity 160ms linear 1400ms; }
+
 .plate::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 180ms var(--ease); }
 .tile:hover .plate::after { transform: scaleX(1); }
 
