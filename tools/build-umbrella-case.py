@@ -175,12 +175,54 @@ def svg(name, vb, label, body, extra=''):
 
 # ---------- 1. cover ----------
 def cover():
-    rain = ''.join('<path class="u-st" style="--i:%d" d="%s" fill="%s"/>' % ({YEL: 2, CYAN: 0, CORAL: 1}[c.upper()], d, c)
-                   for d, c in RAIN)
-    body = ('<rect width="1600" height="638" fill="%s"/>' % BLUE +
-            '<g transform="translate(1007 -50) scale(.8333)">%s</g>' % rain +
-            '<g class="u-cloud"><g transform="translate(0 372) scale(.8333)"><path d="%s" fill="#fff"/><rect y="495" width="1920" height="72" fill="#fff"/></g></g>' % CLOUD_D)
-    return svg('cover', (1600, 638), 'Umbrella Dental Clinic brand artwork: a rainbow arcing over a row of white clouds on Umbrella Blue.', body)
+    """A rainbow arch over the clouds, on a blueprint.
+
+    Like the brand rainbow, each band is an arc with straight vertical legs.
+    The one cloud edge is scaled 1.39 and centred, so its two middle bumps
+    (216-800 and 800-1384) sit under the legs (400-616 and 984-1200): every
+    band drops straight into a cloud, never into a dip. Three equal bands, cyan
+    inside, then coral, then yellow, as in the brand rainbow. The blueprint
+    shows the construction: grid, the inner and outer circles, the radii and
+    the band width."""
+    W, H = 1600, 638
+    cx, cy, w, rm = 800, 470, 72, 292
+    r_in, r_out = rm - 1.5 * w, rm + 1.5 * w            # 184 and 400
+    ink = 'rgba(255,255,255,%s)'
+    # blueprint
+    grid = ''.join('<path d="M%d 0V%d"/>' % (x, H) for x in range(40, W, 40)) + ''.join('<path d="M0 %dH%d"/>' % (y, W) for y in range(38, H, 40))
+    major = ''.join('<path d="M%d 0V%d"/>' % (x, H) for x in range(200, W, 200)) + ''.join('<path d="M0 %dH%d"/>' % (y, W) for y in range(198, H, 200))
+    bp = ['<g class="u-grid" stroke="%s" stroke-width="1">%s</g>' % (ink % '.06', grid),
+          '<g class="u-grid" stroke="%s" stroke-width="1">%s</g>' % (ink % '.12', major)]
+    lines = []
+    for r in (r_in, r_out):
+        lines.append('<circle class="u-bp" pathLength="1" cx="%d" cy="%d" r="%s" fill="none"/>' % (cx, cy, f(r)))
+    lines.append('<path class="u-bp" pathLength="1" d="M%d 0V%d"/>' % (cx, H))                      # centre line
+    lines.append('<path class="u-bp" pathLength="1" d="M60 %dH%d"/>' % (H - 26, W - 60))              # baseline
+    for deg, r, lab in ((-38, r_out, 'R %d' % r_out), (-142, r_in, 'R %d' % r_in)):
+        t = math.radians(deg)
+        x2, y2 = cx + r * math.cos(t), cy + r * math.sin(t)
+        lines.append('<path class="u-bp" pathLength="1" d="M%d %dL%s %s"/>' % (cx, cy, f(x2), f(y2)))
+        lines.append('<text class="u-bpt" x="%s" y="%s" text-anchor="%s">%s</text>' % (f(x2 + (14 if deg > -90 else -14)), f(y2 + 4), 'start' if deg > -90 else 'end', lab))
+    # band width, measured at the crown
+    tx = cx + 26
+    ticks = ''.join('<path d="M%d %sh14"/>' % (tx - 7, f(cy - r)) for r in (r_out, r_out - w, r_out - 2 * w, r_in))
+    lines.append('<g class="u-bp-d"><path d="M%d %sV%s"/>%s</g>' % (tx, f(cy - r_out), f(cy - r_in), ticks))
+    for k in range(3):
+        lines.append('<text class="u-bpt" x="%d" y="%s">%d</text>' % (tx + 14, f(cy - r_out + w * k + w / 2 + 5), w))
+    lines.append('<text class="u-bpt" x="60" y="34">UMBRELLA / COVER ART</text>')
+    lines.append('<text class="u-bpt" x="%d" y="34" text-anchor="end">%d \u00d7 %d</text>' % (W - 60, W, H))
+    marks = ''.join('<path d="M%d %dh16M%d %dv16"/>' % (x - 8, y, x, y - 8) for x, y in ((200, 198), (1400, 198), (cx, cy)))
+    lines.append('<g class="u-bp-d">%s</g>' % marks)
+    bp.append('<g class="u-lines" stroke="%s" stroke-width="1" fill="none">%s</g>' % (ink % '.4', ''.join(l for l in lines if l.startswith('<circle') or (l.startswith('<path') and 'u-bp' in l))))
+    bp.append('<g class="u-lines" stroke="%s" stroke-width="1.2" fill="%s">%s</g>' % (ink % '.6', ink % '.62', ''.join(l for l in lines if not (l.startswith('<circle') or (l.startswith('<path') and 'u-bp' in l)))))
+    # the arch: three bands drawn as strokes, so they can be drawn on
+    bands = ''
+    for i, (r, c) in enumerate(((rm - w, CYAN), (rm, CORAL), (rm + w, YEL))):
+        bands += ('<path class="u-arc" style="--i:%d" pathLength="1" d="M%s %dV%dA%s %s 0 0 1 %s %dV%d" stroke="%s" stroke-width="%d" fill="none"/>'
+                  % (i, f(cx - r), H + 40, cy, f(r), f(r), f(cx + r), cy, H + 40, c, w + 1))
+    body = ('<rect width="%d" height="%d" fill="%s"/>' % (W, H, BLUE) + ''.join(bp) + bands +
+            '<g class="u-cloud"><g transform="translate(-535 394) scale(1.39)"><path d="%s" fill="#fff"/><rect y="495" width="1920" height="72" fill="#fff"/></g></g>' % CLOUD_D)
+    return svg('cover', (W, H), 'Umbrella Dental Clinic brand artwork: a rainbow arching over a row of white clouds on Umbrella Blue, over faint blueprint construction lines.', body)
 
 
 # ---------- 2. the lockup, allowed ----------

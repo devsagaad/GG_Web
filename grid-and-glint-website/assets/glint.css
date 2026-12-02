@@ -724,6 +724,8 @@ body:has(.brief-wrap) .foot-cta { display: none; }
    as above: visible without script, played once when .in arrives, and each
    motion has a job:
      .u-st     rainbow stripes run in, inner to outer   the brand's own rainbow
+     .u-bp     blueprint lines draw, then .u-arc        how the cover is built,
+               bands draw the arch over them            then the brand's rainbow
      .u-open   the canopy spreads from the shaft        the mark is an umbrella
      .u-l      letters rise one by one                  the name, read in order
      .u-pan    the blue panel wipes in                  the same mark, reversed
@@ -756,6 +758,16 @@ body:has(.brief-wrap) .foot-cta { display: none; }
 .u-open, .u-l, .u-pan, .u-tile, .u-x, .u-box, .u-bar rect, .u-sw, .u-nav, .u-cta { transform-box: fill-box; }
 .cs-motion .cs-svg:not(.in) .u-st { clip-path: inset(0 0 100% 0); }
 .cs-motion .cs-svg.in .u-st { transition: clip-path 1000ms var(--ease-sharp) calc(200ms + var(--i) * 140ms); }
+.u-bpt { font-family: var(--f-mono); font-size: 14px; letter-spacing: 0.08em; stroke: none; }
+.cs-svg .u-bp, .cs-svg .u-arc { stroke-dasharray: 1 1; }
+.cs-motion .u-cover:not(.in) .u-grid { opacity: 0; }
+.cs-motion .u-cover.in .u-grid { transition: opacity 600ms var(--ease); }
+.cs-motion .u-cover:not(.in) .u-bp { stroke-dashoffset: 1; }
+.cs-motion .u-cover.in .u-bp { transition: stroke-dashoffset 900ms var(--ease-sharp) 150ms; }
+.cs-motion .u-cover:not(.in) .u-bpt, .cs-motion .u-cover:not(.in) .u-bp-d { opacity: 0; }
+.cs-motion .u-cover.in .u-bpt, .cs-motion .u-cover.in .u-bp-d { transition: opacity 400ms var(--ease) 800ms; }
+.cs-motion .u-cover:not(.in) .u-arc { stroke-dashoffset: 1; }
+.cs-motion .u-cover.in .u-arc { transition: stroke-dashoffset 1100ms var(--ease-sharp) calc(600ms + var(--i) * 150ms); }
 .cs-motion .u-cover:not(.in) .u-cloud { transform: translateY(160px); }
 .cs-motion .u-cover.in .u-cloud { transition: transform 900ms var(--ease-sharp); }
 
