@@ -154,7 +154,7 @@
      pointing at email; Webflow's native form is the one that sends. */
   var brief = document.getElementById('brief');
   if (brief) {
-    var pick = { 'brand-identity': 'Brand identity', 'webflow-websites': 'Webflow website', 'systems': 'Custom Systems' }[new URLSearchParams(location.search).get('service')];
+    var pick = { 'brand-experience': 'Brand experience', 'brand-identity': 'Brand experience', 'webflow-websites': 'Webflow website', 'systems': 'Custom Systems' }[new URLSearchParams(location.search).get('service')];
     var chip = pick && brief.querySelector('input[name="' + pick + '"]');
     if (chip) chip.checked = true;
     brief.addEventListener('submit', function (e) {
