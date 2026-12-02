@@ -185,4 +185,58 @@
   /* ---- the hero: the logomark in mint glass, now in assets/glint-hero.js ---- */
   if (window.GlintHero && document.getElementById('stage')) GlintHero.mount({ stage: '#stage', fallback: '#stage-fallback', pointerTarget: '.hero' });
 
+
+  /* ---- case studies: reveals, decode, count-up and the section rail ----
+     Every block is visible without this. With motion allowed, .cs-motion
+     hides the reveal states and .in plays them once, as each block enters.
+     The rail works either way: it only says where the reader is. */
+  var cs = document.querySelector('main.cs');
+  if (cs) {
+    var decode = function (el) {
+      var node = el.firstChild; if (!node || node.nodeType !== 3) return;
+      var orig = node.textContent, f = 0;
+      (function step() {
+        node.textContent = orig.split('').map(function (c, i) { return c === ' ' || i < f / 2 ? c : GL[(Math.random() * GL.length) | 0]; }).join('');
+        if (f++ < orig.length * 2) requestAnimationFrame(step); else node.textContent = orig;
+      })();
+    };
+    var count = function (el) {
+      var to = +el.getAttribute('data-count'), t0 = 0;
+      requestAnimationFrame(function step(t) {
+        if (!t0) t0 = t;
+        var k = Math.min(1, (t - t0) / 600);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(step);
+      });
+    };
+    if (!reduce && 'IntersectionObserver' in window) {
+      root.classList.add('cs-motion');
+      var cio = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var t = e.target; t.classList.add('in'); cio.unobserve(t);
+          if (t.classList.contains('cs-part')) t.querySelectorAll('.cs-k .scr').forEach(decode);
+          if (t.classList.contains('cs-log')) t.querySelectorAll('.scr').forEach(function (s, i) { setTimeout(function () { decode(s); }, i * 60); });
+          if (t.classList.contains('cs-stats')) t.querySelectorAll('[data-count]').forEach(count);
+        });
+      }, { rootMargin: '0px 0px -12% 0px' });
+      cs.querySelectorAll('.cs-rise, .cs-glint, .cs-join, .cs-part, .cs-log, .cs-stats').forEach(function (el) { cio.observe(el); });
+    }
+    var rail = cs.querySelector('.cs-rail');
+    if (rail && 'IntersectionObserver' in window) {
+      var links = {};
+      rail.querySelectorAll('a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var rio = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) for (var k in links) links[k].classList.toggle('on', k === e.target.id); });
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      cs.querySelectorAll('.cs-part').forEach(function (p) { rio.observe(p); });
+      var ends = { hero: true, next: false };
+      var eio = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { ends[e.target.classList.contains('cs-hero') ? 'hero' : 'next'] = e.isIntersecting; });
+        rail.classList.toggle('off', ends.hero || ends.next);
+      });
+      ['.cs-hero', '.cs-next'].forEach(function (q) { var el = cs.querySelector(q); if (el) eio.observe(el); });
+      rail.classList.add('off');
+    }
+  }
 })();

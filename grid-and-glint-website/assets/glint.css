@@ -627,7 +627,131 @@ body:has(.brief-wrap) .foot-cta { display: none; }
   .incl { columns: 1; }
 }
 
+/* ---------- case studies: problem, insight, idea, result ----------
+   Everything is visible without script. glint-ui.js adds .cs-motion to <html>
+   when motion is allowed, and .in to a block as it enters the view; only then
+   do the reveals below run. Two curves: --ease-sharp for big moments, the
+   site's --ease for the rest. Each motion has a job:
+     .cs-rise   lines slide up out of a mask      a new part of the story starts
+     .cs-glint  one mint line crosses, once       the key moment of a section
+     .cs-join   four cells close into one         the problem being solved
+     .cs-part   a hairline draws across the top   the structure under the work
+     .scr       labels decode (script)            the insight is read like data
+     [data-count] figures count up (script)       draws the eye to real numbers */
+:root { --ease-sharp: cubic-bezier(0.85, 0, 0.15, 1); }
+.cs-ln { display: block; overflow: hidden; padding-bottom: 0.04em; margin-bottom: -0.04em; }
+.cs-ln > span { display: block; }
+.cs-motion .cs-rise:not(.in) .cs-ln > span { transform: translateY(105%); }
+.cs-motion .cs-rise.in .cs-ln > span { transition: transform 700ms var(--ease-sharp); }
+.cs-motion .cs-rise.in .cs-ln:nth-child(2) > span { transition-delay: 60ms; }
+.cs-motion .cs-rise.in .cs-ln:nth-child(3) > span { transition-delay: 120ms; }
+.cs-glint { position: relative; overflow: hidden; }
+.cs-glint::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 2px; background: var(--mint); transform: translateX(-24px) skewX(-18deg); opacity: 0; pointer-events: none; }
+.cs-motion .cs-glint.in::after { animation: cs-glint 420ms var(--ease-sharp) 280ms forwards; }
+@keyframes cs-glint { 0% { opacity: 1; transform: translateX(-24px) skewX(-18deg); } 100% { opacity: 1; transform: translateX(calc(100vw)) skewX(-18deg); } }
+.cs-part::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--accent); transform-origin: left; transform: scaleX(0); opacity: 0; }
+.cs-motion .cs-part.in::before { animation: cs-draw 900ms var(--ease) both; }
+@keyframes cs-draw { 0% { transform: scaleX(0); opacity: 1; } 60% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+.cs-hero h1 { max-width: none; font-size: clamp(64px, 13vw, 208px); }
+.cs-spec { display: grid; grid-template-columns: repeat(4, minmax(0, max-content)); gap: 12px 48px; margin: 48px 0 0; padding-top: 20px; border-top: 1px solid var(--rule); }
+.cs-spec div { display: flex; flex-direction: column; gap: 6px; }
+.cs-spec dd { margin: 0; font-size: 15px; font-weight: 700; }
+.cs-spec a:hover { color: var(--accent-text); }
+.cs-cover { padding-block: clamp(24px, 4vw, 48px); }
+.cs-frame { border: 1px solid var(--rule); border-radius: var(--r-md); overflow: hidden; background: var(--bg-panel); line-height: 0; }
+.cs-frame img { display: block; width: 100%; height: auto; }
+
+.cs-k { margin: 0 0 20px; }
+.cs-k .data { color: inherit; }
+.cs-state { font-size: clamp(44px, 6.6vw, 104px); margin: 0 0 clamp(32px, 5vw, 56px); }
+.cs-big { font-size: clamp(64px, 12vw, 192px); margin: 0 0 32px; }
+.cs-note { margin: 0; max-width: 52ch; color: var(--fg-2); font-size: 16px; line-height: 27px; }
+.cs-wide { max-width: 64ch; margin-bottom: 48px; }
+.cs-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+
+.cs-join { margin: 0; }
+.cs-cells { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; transition: gap 700ms var(--ease-sharp) 200ms; }
+.cs-cells li { display: flex; flex-direction: column; gap: 10px; min-height: 128px; padding: 16px; border: 1px solid var(--rule-strong); margin-left: -1px; font-size: 14px; line-height: 21px; color: var(--fg-2); }
+.cs-cells li:first-child { margin-left: 0; }
+.cs-motion .cs-join:not(.in) .cs-cells { gap: 20px; }
+.cs-motion .cs-join:not(.in) .cs-cells li { border-style: dashed; margin-left: 0; }
+.cs-one { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: -1px 0 0; padding: 18px 16px; border: 1px solid var(--accent); }
+.cs-one span:last-child { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: clamp(24px, 2.6vw, 36px); line-height: 1; }
+.cs-motion .cs-join:not(.in) .cs-one { opacity: 0; transform: translateY(12px); }
+.cs-motion .cs-join.in .cs-one { transition: opacity 300ms var(--ease) 800ms, transform 420ms var(--ease-sharp) 800ms; }
+
+.cs-log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.cs-log li { display: grid; grid-template-columns: 96px minmax(0, 1.25fr) 72px minmax(0, 1fr); gap: 16px 24px; padding: 22px 0; border-bottom: 1px solid var(--rule); }
+.cs-log p { margin: 0; color: var(--fg-2); font-size: 15px; line-height: 24px; }
+.cs-log strong { color: var(--fg); }
+.cs-tag { font-size: 11px !important; line-height: 24px !important; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3) !important; white-space: nowrap; }
+.cs-tag:nth-of-type(2) { color: var(--accent-text) !important; }
+.cs-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: clamp(40px, 6vw, 72px) 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.cs-stats div { padding: 24px 24px 24px 0; display: flex; flex-direction: column; gap: 14px; }
+.cs-stats div + div { padding-left: 24px; border-left: 1px solid var(--rule); }
+.cs-stats dd { margin: 0; font-size: clamp(48px, 6vw, 96px); font-variant-numeric: tabular-nums; }
+
+.cs-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.cs-pair figure, .cs-wide-fig { margin: 0; }
+.cs-pair figcaption, .cs-wide-fig figcaption { margin-top: 12px; color: var(--fg-2); font-size: 14px; line-height: 22px; }
+.cs-pair figcaption .lbl { display: block; margin-bottom: 4px; }
+.cs-verdict { margin: 32px 0 56px; max-width: 64ch; padding-left: 16px; border-left: 2px solid var(--accent); font-size: 17px; line-height: 28px; }
+.cs-verdict .lbl { display: block; margin-bottom: 6px; }
+.cs-wide-fig + .cs-wide-fig { margin-top: 40px; }
+
+.cs-devices { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 24px; align-items: end; }
+.cs-phone { border-radius: 28px; }
+.cs-shipped { margin: 48px 0 0; }
+
+.cs-rail { position: fixed; left: 50%; bottom: 20px; z-index: 12; display: flex; gap: 2px; padding: 4px; transform: translate(-50%, 0); background: var(--bg-panel); border: 1px solid var(--rule); border-radius: var(--r-sm); transition: opacity 260ms var(--ease), transform 260ms var(--ease); }
+.cs-rail a { padding: 8px 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); border-radius: var(--r-xs); transition: color 100ms linear, background-color 180ms var(--ease); }
+.cs-rail a .data { color: inherit; margin-right: 4px; }
+.cs-rail a:hover { color: var(--fg); }
+.cs-rail a.on { color: var(--on-accent); background: var(--accent); }
+.cs-rail.off { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+
+.cs-next { padding-block: clamp(56px, 8vw, 112px); border-bottom: 1px solid var(--rule-grid); }
+.cs-next a { display: flex; flex-direction: column; gap: 16px; }
+.cs-next .disp { font-size: clamp(40px, 7vw, 112px); transition: color 180ms var(--ease); }
+.cs-next .arr { display: inline-block; transition: transform 260ms var(--ease-sharp); }
+.cs-next a:hover .disp { color: var(--accent-text); }
+.cs-next a:hover .arr { transform: translateX(16px); }
+
+.plate::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 180ms var(--ease); }
+.tile:hover .plate::after { transform: scaleX(1); }
+
+@media (max-width: 900px) {
+  .cs-cols { grid-template-columns: 1fr; }
+  .cs-log li { grid-template-columns: 1fr; gap: 6px; }
+  .cs-stats { grid-template-columns: 1fr 1fr; }
+  .cs-stats div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .cs-stats div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+}
+@media (max-width: 760px) {
+  .cs-spec { grid-template-columns: 1fr 1fr; }
+  .cs-cells { grid-template-columns: 1fr 1fr; }
+  .cs-cells li:nth-child(3) { margin-left: 0; }
+  .cs-cells li:nth-child(n+3) { margin-top: -1px; }
+  .cs-pair, .cs-devices { grid-template-columns: 1fr; }
+  .cs-phone { max-width: 240px; }
+  .cs-rail { display: none; }
+}
+
+/* Page transitions between pages of this site: the new page is uncovered
+   left to right while the old one dims, so moving between pages reads as a
+   move, not a flash. Browsers without cross-document view transitions just
+   load the page. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 260ms var(--ease) both cs-vt-out; }
+::view-transition-new(root) { animation: 420ms var(--ease-sharp) both cs-vt-in; }
+@keyframes cs-vt-out { to { opacity: 0; } }
+@keyframes cs-fade { from { opacity: 0; } }
+@keyframes cs-vt-in { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root) { animation: 120ms linear both cs-vt-out; }
+  ::view-transition-new(root) { animation: 120ms linear both cs-fade; }
   *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }
   .ticker .row { animation: none; }
 }
