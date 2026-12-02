@@ -149,7 +149,7 @@ Prices and terms come from the user's approved Offer and Client Routes pages
 
 | Offer | From | Timeline |
 |---|---|---|
-| Brand identity | ₱45,000 | 4 to 6 weeks |
+| Brand experience (`/brand-experience`; packaging, print, signage, sensory add-ons quoted per piece) | ₱45,000 | 4 to 6 weeks for the core |
 | Webflow website | ₱65,000, client pays Webflow hosting (about ₱2,600 a month) | 6 to 10 weeks |
 | Launch (brand + website) | ₱95,000 | about 12 weeks |
 | Custom Systems (`/systems`) | ₱350,000 + server | set in the Product Spec |
