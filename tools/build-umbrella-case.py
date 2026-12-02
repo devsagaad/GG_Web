@@ -173,65 +173,102 @@ def svg(name, vb, label, body, extra=''):
             % (name, f(vb[0]), f(vb[1]), label, extra, body))
 
 
+
+# ---------- blueprint: construction lines that run through every scene ----------
+def _steps(a, b, step):
+    v = a + step
+    while v < b - 0.5:
+        yield v
+        v += step
+
+
+def grid(x, y, w, h, ink='currentColor', step=40, major=200, o1=0.07, o2=0.14):
+    mn = ''.join('M%s %sV%s' % (f(v), f(y), f(y + h)) for v in _steps(x, x + w, step)) + ''.join('M%s %sH%s' % (f(x), f(v), f(x + w)) for v in _steps(y, y + h, step))
+    mj = ''.join('M%s %sV%s' % (f(v), f(y), f(y + h)) for v in _steps(x, x + w, major)) + ''.join('M%s %sH%s' % (f(x), f(v), f(x + w)) for v in _steps(y, y + h, major))
+    return ('<g class="u-grid" fill="none" stroke="%s" stroke-width="1"><path stroke-opacity="%s" d="%s"/><path stroke-opacity="%s" d="%s"/></g>'
+            % (ink, o1, mn, o2, mj))
+
+
+def note(x, y, text, ink='currentColor', fs=14, anchor='start'):
+    return ('<text class="u-bpt" x="%s" y="%s" font-size="%s" fill="%s" fill-opacity=".72"%s>%s</text>'
+            % (f(x), f(y), fs, ink, '' if anchor == 'start' else ' text-anchor="%s"' % anchor, text))
+
+
+def dim(x1, y1, x2, y2, label, ink='currentColor', fs=14, side=1):
+    """A dimension line with end ticks and its measurement."""
+    if abs(y1 - y2) < 0.01:
+        d = 'M%s %sH%s M%s %sv14 M%s %sv14' % (f(x1), f(y1), f(x2), f(x1), f(y1 - 7), f(x2), f(y1 - 7))
+        t = note((x1 + x2) / 2, y1 - 10 if side > 0 else y1 + fs + 8, label, ink, fs, 'middle')
+    else:
+        d = 'M%s %sV%s M%s %sh14 M%s %sh14' % (f(x1), f(y1), f(y2), f(x1 - 7), f(y1), f(x1 - 7), f(y2))
+        t = note(x1 + 12 * side, (y1 + y2) / 2 + fs / 3, label, ink, fs, 'start' if side > 0 else 'end')
+    return '<g class="u-bp-d"><path d="%s" fill="none" stroke="%s" stroke-opacity=".55" stroke-width="1.2"/>%s</g>' % (d, ink, t)
+
+
+def cross(x, y, ink='currentColor'):
+    return '<path class="u-bp-d" d="M%s %sh16M%s %sv16" stroke="%s" stroke-opacity=".6" stroke-width="1.2" fill="none"/>' % (f(x - 8), f(y), f(x), f(y - 8), ink)
+
+
 # ---------- 1. cover ----------
 def cover():
-    """The approved rainbow, shown whole, over the clouds, on a blueprint.
+    """The approved rainbow over the teeth, on a blueprint.
 
-    The rainbow is the brand file as it is (umbrella-rainbow.svg): three bands
-    that grow from one tip and turn into straight legs. Scaled to fit the
-    cover from tip to legs, so nothing is cropped, and placed so the legs drop
-    into the middle of the cloud between the dips at x = 800 and 1150. The
-    cloud edge sits where the original cover had it.
+    The white arches are teeth: the cloud edge reads as a row of crowns, so it
+    is shown whole, nothing in front of it and nothing cropped. The cover is
+    16:9 to fit the whole row. The rainbow is the brand file as it is
+    (umbrella-rainbow.svg), shown from tip to legs, and its legs go behind
+    the crown between the dips at x = 800 and 1150, so the teeth stay in front.
 
-    The blueprint measures the file itself, in its own units: the bounding
-    box (628 wide), the tip, and the 618 of arc before the legs turn
-    straight."""
-    W, H = 1600, 638
-    s, tx, ty = 0.55, 704, 62                     # rainbow file units -> cover
+    The blueprint measures the real files: the rainbow's box (628 wide), the
+    618 of arc before its legs turn straight, and one crown, dip to dip
+    (190 to 450)."""
+    W, H = 1600, 900
+    ink = '#fff'
+    s = 0.574
+    tx, ty = 975 - (360.6 + 627.8) / 2 * s, 60 + 18 * s
     X = lambda x: tx + x * s
     Y = lambda y: ty + y * s
-    edges = [360.6, 449.6, 538.7, 627.8]           # band edges at the legs, file units
-    ink = 'rgba(255,255,255,%s)'
-    grid = ''.join('<path d="M%d 0V%d"/>' % (x, H) for x in range(40, W, 40)) + ''.join('<path d="M0 %dH%d"/>' % (y, H and W) for y in range(38, H, 40))
-    major = ''.join('<path d="M%d 0V%d"/>' % (x, H) for x in range(200, W, 200)) + ''.join('<path d="M0 %dH%d"/>' % (y, W) for y in range(198, H, 200))
-    bp = ['<g class="u-grid" stroke="%s" stroke-width="1">%s</g>' % (ink % '.06', grid),
-          '<g class="u-grid" stroke="%s" stroke-width="1">%s</g>' % (ink % '.12', major)]
+    cty = H - 567 * 0.8333                          # the cloud edge, whole, on the bottom edge
+    dips = [190, 450, 800, 1150, 1410]
     x0, x1, y0, y1 = X(0), X(627.8), Y(-18), Y(1097)
-    draw = ['<rect class="u-bp" pathLength="1" x="%s" y="%s" width="%s" height="%s"/>' % (f(x0), f(y0), f(x1 - x0), f(y1 - y0)),
-            '<path class="u-bp" pathLength="1" d="M%s %sH%s"/>' % (f(x0 - 40), f(Y(600)), f(x1 + 40)),
-            '<path class="u-bp" pathLength="1" d="M%s 0V%d"/>' % (f(x0), H)]
-    marks, labels = [], []
-    marks.append('<path d="M%s %sh16M%s %sv16"/>' % (f(x0 - 8), f(y0), f(x0), f(y0 - 8)))
-    for x, y in ((200, 198), (1400, 198), (200, 398), (1400, 398)):
-        marks.append('<path d="M%d %dh16M%d %dv16"/>' % (x - 8, y, x, y - 8))
-    # overall width above the box, height beside it
-    marks.append('<path d="M%s %sH%s M%s %sv12 M%s %sv12"/>' % (f(x0), f(y0 - 14), f(x1), f(x0), f(y0 - 20), f(x1), f(y0 - 20)))
-    labels.append('<text class="u-bpt" x="%s" y="%s" text-anchor="middle">628</text>' % (f((x0 + x1) / 2), f(y0 - 20)))
-    marks.append('<path d="M%s %sV%s M%s %sh12 M%s %sh12"/>' % (f(x1 + 24), f(y0), f(Y(600)), f(x1 + 18), f(y0), f(x1 + 18), f(Y(600))))
-    labels.append('<text class="u-bpt" x="%s" y="%s">ARC 618</text>' % (f(x1 + 36), f((y0 + Y(600)) / 2 + 5)))
-    labels.append('<text class="u-bpt" x="%s" y="%s" text-anchor="end">TIP</text>' % (f(x0 - 14), f(y0 + 18)))
-    labels.append('<text class="u-bpt" x="%s" y="%s" text-anchor="end">LEGS</text>' % (f(x0 - 48), f(Y(600) + 5)))
-    labels.append('<text class="u-bpt" x="60" y="34">UMBRELLA / COVER ART</text>')
-    labels.append('<text class="u-bpt" x="%d" y="34" text-anchor="end">%d \u00d7 %d</text>' % (W - 60, W, H))
-    bp.append('<g class="u-lines" stroke="%s" stroke-width="1" fill="none">%s</g>' % (ink % '.4', ''.join(draw)))
-    bp.append('<g class="u-bp-d" stroke="%s" stroke-width="1.2" fill="none">%s</g>' % (ink % '.6', ''.join(marks)))
-    bp.append('<g fill="%s">%s</g>' % (ink % '.62', ''.join(labels)))
+    bp = [grid(0, 0, W, H, ink, o1=0.06, o2=0.12)]
+    bp.append('<g class="u-lines" stroke="%s" stroke-opacity=".4" stroke-width="1" fill="none">'
+              '<rect class="u-bp" pathLength="1" x="%s" y="%s" width="%s" height="%s"/>'
+              '<path class="u-bp" pathLength="1" d="M%s %sH%s"/><path class="u-bp" pathLength="1" d="M%s 0V%d"/>'
+              '<path class="u-bp" pathLength="1" d="M0 %sH%d"/></g>'
+              % (ink, f(x0), f(y0), f(x1 - x0), f(y1 - y0), f(x0 - 40), f(Y(600)), f(x1 + 40), f(x0), H, f(cty + 495 * 0.8333), W))
+    bp.append(dim(x0, y0 - 16, x1, y0 - 16, '628', ink, 16))
+    bp.append(dim(x1 + 26, y0, x1 + 26, Y(600), 'ARC 618', ink, 16))
+    bp.append(note(x0 - 14, y0 + 18, 'TIP', ink, 16, 'end'))
+    bp.append(note(x0 - 52, Y(600) + 5, 'LEGS', ink, 16, 'end'))
+    crown_y = cty + 2 * 0.8333 - 28
+    bp.append(dim(190, crown_y + 46, 450, crown_y + 46, 'CROWN 260', ink, 16))
+    bp += [cross(x, cty + 495 * 0.8333) for x in dips]
+    bp += [cross(x, y) for x, y in ((200, 198), (1400, 198), (200, 398), (1400, 398))]
+    bp.append(note(60, 36, 'UMBRELLA / COVER ART', ink, 16))
+    bp.append(note(W - 60, 36, '%d \u00d7 %d' % (W, H), ink, 16, 'end'))
     order = {YEL: 2, CYAN: 0, CORAL: 1}
     rain = ''.join('<path class="u-st" style="--i:%d" d="%s" fill="%s"/>' % (order[c.upper()], d, c) for d, c in RAIN)
     body = ('<rect width="%d" height="%d" fill="%s"/>' % (W, H, BLUE) + ''.join(bp) +
             '<g transform="translate(%s %s) scale(%s)">%s</g>' % (f(tx), f(ty), s, rain) +
-            '<g class="u-cloud"><g transform="translate(0 372) scale(.8333)"><path d="%s" fill="#fff"/><rect y="495" width="1920" height="72" fill="#fff"/></g></g>' % CLOUD_D)
-    return svg('cover', (W, H), 'Umbrella Dental Clinic brand artwork: the rainbow, shown whole from its tip to its legs, dropping into a row of white clouds on Umbrella Blue, over faint blueprint construction lines.', body)
+            '<g class="u-cloud"><g transform="translate(0 %s) scale(.8333)"><path d="%s" fill="#fff"/><rect y="495" width="1920" height="72" fill="#fff"/></g></g>' % (f(cty), CLOUD_D))
+    return svg('cover', (W, H), 'Umbrella Dental Clinic brand artwork: the rainbow, shown whole from its tip to its legs, going down behind a row of white arches shaped like teeth, on Umbrella Blue over faint blueprint lines.', body)
 
 
 # ---------- 2. the lockup, allowed ----------
 def lockups():
     k = 380 / LW
     tx, ty = 295 - LW * k / 2, 365 - LH * k / 2
-    body = ('<rect width="590" height="731" rx="24" fill="%s"/>' % PANEL +
+    lw, lh = LW * k, LH * k
+    left = (grid(24, 24, 542, 683, BLUE, o1=0.07, o2=0.13) + dim(tx, ty + lh + 30, tx + lw, ty + lh + 30, '583', BLUE, 22, -1) +
+            dim(tx - 30, ty, tx - 30, ty + lh, '523', BLUE, 22, -1) + note(44, 62, 'COLOUR / LIGHT', BLUE, 22))
+    right = (grid(634, 24, 542, 683, WHITE, o1=0.07, o2=0.13) + cross(610 + 295, 365, WHITE) +
+             '<path class="u-bp-d" d="M905 40V691M634 365H1176" stroke="#fff" stroke-opacity=".25" stroke-dasharray="4 6" fill="none"/>' +
+             note(654, 62, 'WHITE / BLUE', WHITE, 22))
+    body = ('<rect width="590" height="731" rx="24" fill="%s"/>' % PANEL + left +
             '<rect class="u-pan" x="610" width="590" height="731" rx="24" fill="%s"/>' % BLUE +
             lockup_live('translate(%s %s) scale(%s)' % (f(tx), f(ty), '%.4f' % k)) +
-            '<g class="u-rev">%s</g>' % lockup_mono(WHITE, BLUE, 'translate(%s %s) scale(%s)' % (f(tx + 610), f(ty), '%.4f' % k)))
+            '<g class="u-rev">%s%s</g>' % (right, lockup_mono(WHITE, BLUE, 'translate(%s %s) scale(%s)' % (f(tx + 610), f(ty), '%.4f' % k))))
     return svg('lockups', (1200, 731), 'Two approved lockups from the guidelines: the colour lockup with the rainbow canopy on a light background, and the all-white lockup on Umbrella Blue.', body)
 
 
@@ -250,14 +287,17 @@ def pairings():
     out = []
     for r, row in enumerate(PAIRS):
         for c, (bg, fg) in enumerate(row):
-            x, y = c * sx, r * sy
+            x, y = c * sx, r * sy + 44
             edge = ' stroke="#D3D9D6"' if bg in (WHITE, '#EBEBEB') else ''
             m = mark(fg, bg, 'translate(%s %s) scale(%.4f)' % (f(x + 91 - MW * k / 2), f(y + 78 - MH * k / 2), k))
             cross = ('<g class="u-x"><circle cx="%s" cy="%s" r="12" fill="%s"/><path d="M%s %sl10 10m0-10l-10 10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g>'
                      % (f(x + 34), f(y + 34), NO, f(x + 29), f(y + 29)))
             out.append('<g class="u-tile" style="--d:%d"><rect x="%s" y="%s" width="%s" height="%s" rx="14" fill="%s"%s/>%s%s</g>'
                        % (r + c, f(x), f(y), f(w), f(h), bg, edge, m, cross))
-    return svg('pairs', (1200, 731), 'A grid of 24 umbrella symbols in clashing colour pairings, each marked with a red cross, from the guidelines’ colour mismatch page.', ''.join(out))
+    head = grid(0, 44, 1200, 731, o1=0.06, o2=0.12) + ''.join(note(c * sx + w / 2, 30, '%02d' % (c + 1), fs=22, anchor='middle') for c in range(6))
+    head += dim(0, 820 - 34, w, 820 - 34, '181 \u00d7 168', fs=20, side=-1) + note(1200, 812, '24 PAIRINGS', fs=20, anchor='end')
+    out.insert(0, head)
+    return svg('pairs', (1200, 830), 'A grid of 24 umbrella symbols in clashing colour pairings, each marked with a red cross, from the guidelines’ colour mismatch page.', ''.join(out))
 
 
 # ---------- 4. clear space ----------
@@ -270,7 +310,10 @@ def clearspace():
              ('left', bx, H / 2 - ch / 2, 1, 0), ('right', lx + LW, H / 2 - ch / 2, -1, 0)]
     cs = ''.join('<g class="u-c" style="--x:%d;--y:%d"><use href="#u-C" fill="%s" fill-opacity=".38" transform="translate(%s %s)"/></g>'
                  % (dx, dy, BLUE, f(x - C_BOX[0]), f(y - C_BOX[1])) for _, x, y, dx, dy in spots)
-    body = ('<rect width="%d" height="%d" rx="24" fill="%s"/>' % (W, H, PANEL) +
+    bpl = (grid(24, 24, W - 48, H - 48, BLUE, o1=0.07, o2=0.13) + dim(bx, by - 18, lx, by - 18, '1C', BLUE, 22) +
+           dim(lx, ly + LH + cw + 34, lx + LW, ly + LH + cw + 34, '583 + 2C', BLUE, 22, -1) + note(44, 62, 'CLEAR SPACE', BLUE, 22) +
+           cross(W / 2, H / 2, BLUE))
+    body = ('<rect width="%d" height="%d" rx="24" fill="%s"/>' % (W, H, PANEL) + bpl +
             '<rect class="u-box" x="%s" y="%s" width="%s" height="%s" fill="none" stroke="%s" stroke-width="2" stroke-dasharray="8 7"/>' % (f(bx), f(by), f(LW + 2 * cw), f(LH + 2 * cw), BLUE) +
             '<rect class="u-in" x="%s" y="%s" width="%s" height="%s" fill="none" stroke="%s" stroke-opacity=".35"/>' % (f(lx), f(ly), f(LW), f(LH), BLUE) +
             '<g transform="translate(%s %s)">%s<use href="#u-word" fill="%s"/><use href="#u-sub" fill="%s"/></g>' % (f(lx), f(ly), mark_color(), BLUE, MINT) + cs)
@@ -321,7 +364,9 @@ def layout():
         words += ('<g class="u-w" data-w="%s" data-em="%.4f" fill="%s" transform="translate(%s %s) scale(%.4f)">%s</g>'
                   % (w, SC.em(w), col, f(x), f(y), fs / 1000, inner))
     cols = ''.join('<line class="u-col" x1="%s" y1="%s" x2="%s" y2="%s"/>' % (f(m + (W - 2 * m) * i / 3), f(m), f(m + (W - 2 * m) * i / 3), f(H - m)) for i in (1, 2))
-    body = ('<g class="u-bd" transform="translate(%s %s) scale(%.5f)">' % (f(ox), f(oy), S) +
+    stage = (grid(0, 0, 1000, 1000, o1=0.06, o2=0.12) + note(28, 40, 'MARGIN = LONGEST SIDE / 25', fs=22) +
+             note(28, 978, 'HEADLINE IN STEPS OF 8', fs=22) + ''.join(cross(x, y) for x, y in ((70, 70), (930, 70), (70, 930), (930, 930))))
+    body = (stage + '<g class="u-bd" transform="translate(%s %s) scale(%.5f)">' % (f(ox), f(oy), S) +
             '<rect class="u-board" width="%d" height="%d" fill="%s"/>' % (W, H, BLUE) +
             '<rect class="u-mg" x="%s" y="%s" width="%s" height="%s"/>' % (f(m), f(m), f(W - 2 * m), f(H - 2 * m)) + cols + words + '</g>')
     data = ' data-cs-layout data-space="%.4f" data-cap="%.4f" data-lead="%s"' % (SC.em(' '), SC.cap / SC.upm, LEAD)
@@ -330,7 +375,7 @@ def layout():
 
 # ---------- 6. type ----------
 def typescale():
-    x0, out = 430, []
+    x0, out, baselines = 430, [], []
     h = 'Top-rated. High-quality. Affordable.'
     hs, ss, bs = 76, 38, 19
     h1 = wrap(SC, h, hs, 1600 - x0 - 70)
@@ -338,23 +383,29 @@ def typescale():
     rows = []
     for i, ln in enumerate(h1):
         g, _ = SC.run(ln, hs, x0, y, cls='u-ln', fill=BLUE, style='--i:%d' % i)
-        out.append(g); rows.append(y); y += hs * 0.98
+        out.append(g); rows.append(y); baselines.append(y); y += hs * 0.98
     hy = rows[0]
     y += 22
     g, _ = HB.run('Umbrella Dental Clinic in Quezon City.', ss, x0, y, cls='u-ln', fill='#1E2226', style='--i:%d' % len(h1))
-    out.append(g); sy = y; y += 96
+    out.append(g); sy = y; baselines.append(y); y += 96
     body = 'At Umbrella Dental Clinic, quality dental care meets affordability and genuine patient care. With a calm, welcoming environment and a patient-first approach, every visit feels simple and reassuring.'
     by = y
     for j, ln in enumerate(wrap(HR, body, bs, 1600 - x0 - 70)):
         g, _ = HR.run(ln, bs, x0, y, cls='u-ln', fill='#4A5258', style='--i:%d' % (len(h1) + 1 + j))
-        out.append(g); y += bs * 1.55
+        out.append(g); baselines.append(y); y += bs * 1.55
     H = y + 50
     bars = ''
     for i, (yy, mult, label, face) in enumerate([(hy, 4, 'Headline', 'Subway Club'), (sy, 2, 'Subhead', 'TG Haido Grotesk Bold'), (by, 1, 'Body', 'TG Haido Grotesk Regular')]):
         bars += ('<g class="u-bar" style="--i:%d"><rect x="70" y="%s" width="%d" height="10" rx="2" fill="%s"/>'
                  '<text x="70" y="%s" class="u-t">×%d %s</text><text x="70" y="%s" class="u-t u-t2">%s</text></g>'
                  % (i, f(yy - 26), 40 * mult, BLUE if i == 0 else ('#1E2226' if i == 1 else '#8A9399'), f(yy - 40), mult, label, f(yy + 8), face))
-    body_svg = '<rect width="1600" height="%s" rx="24" fill="#fff"/>' % f(H) + bars + ''.join(out)
+    guides = grid(24, 24, 1552, H - 48, BLUE, o1=0.05, o2=0.1)
+    base = ''.join('M%d %sH1560' % (x0 - 20, f(b)) for b in baselines)
+    guides += '<path class="u-bp-d" d="%s" stroke="%s" stroke-opacity=".28" fill="none"/>' % (base, BLUE)
+    guides += '<path class="u-bp-d" d="M%d %sH1560" stroke="%s" stroke-opacity=".35" stroke-dasharray="5 6" fill="none"/>' % (x0 - 20, f(hy - SC.cap / SC.upm * hs), BLUE)
+    guides += note(1560, hy - SC.cap / SC.upm * hs - 8, 'CAP', BLUE, 16, 'end') + note(1560, hy - 8, 'BASELINE', BLUE, 16, 'end')
+    guides += dim(x0 - 20, hy - SC.cap / SC.upm * hs, x0 - 20, hy, '\u00d74', BLUE, 16, -1)
+    body_svg = '<rect width="1600" height="%s" rx="24" fill="#fff"/>' % f(H) + guides + bars + ''.join(out)
     return svg('type', (1600, H), 'The type system: a Subway Club headline, a TG Haido Grotesk Bold subhead and TG Haido Grotesk Regular body copy, with bars showing the headline at four times the body size and the subhead at twice.', body_svg)
 
 
@@ -379,7 +430,9 @@ def palette():
         out.append('<g class="u-chip" style="--i:%d"><title>%s</title><rect x="%s" y="%d" width="%s" height="110" rx="12" fill="%s"%s/>'
                    '<text x="%s" y="%d" class="u-t u-t2">%s</text></g>' % (j, c, f(x), h + 70, f(cw), c, edge, f(x), h + 210, c))
     out.append('<text x="0" y="%d" class="u-t u-t2">Main and extended: for accents and campaigns, in approved pairings only</text>' % (h + 48))
-    return svg('palette', (1600, h + 220), 'The palette: Umbrella Blue #0F7AB5, Mint Green #7DDF49 and Pure White as the core, with fourteen main and extended colours below.', ''.join(out))
+    out = ['<g transform="translate(0 48)">'] + out + ['</g>']
+    out.insert(0, dim(0, 22, 1600 - 0, 22, 'CORE: 3 COLOURS, EQUAL WIDTH', fs=16) + cross(0, 22) + cross(1600, 22))
+    return svg('palette', (1600, h + 268), 'The palette: Umbrella Blue #0F7AB5, Mint Green #7DDF49 and Pure White as the core, with fourteen main and extended colours below.', ''.join(out))
 
 
 # ---------- 8. the website, redrawn ----------
@@ -472,7 +525,10 @@ def site():
     phone = '<g class="u-win u-win2">%s<g clip-path="url(#u-pv)">%s</g></g>' % (''.join(ph), ''.join(pv))
     clips = ('<defs><clipPath id="u-vp"><rect x="%d" y="%d" width="%d" height="%d" rx="0"/></clipPath>'
              '<clipPath id="u-pv"><rect x="%d" y="%d" width="%d" height="%d" rx="36"/></clipPath></defs>' % (vx + 1, vy, vw - 2, vh - 1, sx, sy, sw, shh))
-    return svg('site', (1580, 790), 'The umbrelladentalclinic.com homepage hero redrawn in vector on a desktop browser and a phone: Welcome 2026 With a Smile in yellow on Umbrella Blue, the rainbow arcing down the right, the green menu and a Contact Us button.',
+    sbp = (grid(0, 0, 1580, 850, o1=0.05, o2=0.1) + dim(0, 800, bw, 800, 'DESKTOP 1180', fs=16, side=-1) +
+           dim(PX, 800, PX + PW, 800, 'PHONE 340', fs=16, side=-1) + cross(bw / 2, vy + vh / 2) + cross(PX + PW / 2, PY + PH / 2))
+    clips = sbp + clips
+    return svg('site', (1580, 850), 'The umbrelladentalclinic.com homepage hero redrawn in vector on a desktop browser and a phone: Welcome 2026 With a Smile in yellow on Umbrella Blue, the rainbow arcing down the right, the green menu and a Contact Us button.',
                clips + browser + phone)
 
 
