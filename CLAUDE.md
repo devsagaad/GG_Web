@@ -180,7 +180,7 @@ Prices and terms come from the user's approved Offer and Client Routes pages
   site presents these as available now, at the user's request. The AI policy's
   data-handling paragraph and the privacy policy's form paragraph go to the
   lawyer with the terms.
-- Lunamoury is not live: no referral to it on the site until it is.
+- Lunamoury is live (lunamoury.com) and on the site as a case study since 2026-12-02, presented as a project. It is not in the homepage "Trusted by" logo strip.
 - **Two rounds of revisions** per stage are included; each extra round is
   ₱3,000.
 - The studio is a **"brand, web and AI studio"** in running copy. The hero tag
@@ -199,9 +199,10 @@ Prices and terms come from the user's approved Offer and Client Routes pages
 
 **Real work only.** The site runs ads, and Google Ads' misrepresentation policy
 covers invented clients and case studies. Three fictional case studies were
-removed for that reason. The one project on the site is Umbrella Dental Clinic
-(brand identity and Webflow website). Lunamoury is a real client but comes off
-the site until there is finished work to show. Nothing goes in the work
+removed for that reason. The projects on the site are Umbrella Dental Clinic
+(brand identity and Webflow website) and, since 2026-12-02, Lunamoury (brand
+identity, Webflow website and its celebrations app as a Custom System; the app
+is a hosted web app, so the case study doesn't claim on-premises). Nothing goes in the work
 section, a testimonial or a result line without the user confirming it.
 
 **Case studies live in two places**, like the journal. Static: a source per
@@ -226,7 +227,7 @@ services it delivered and whether it is featured, and the lists follow:
   `featured` on the Work item. Collection Lists on `/`
   (filter `featured`), `/work` (none) and each service page (its switch), all
   sorted year-descending then name-ascending, like the generator.
-- A service with no projects has no work section: Systems has none today. Add the section back on both builds with its first project.
+- A service with no projects has no work section. Systems got its first project (Lunamoury) on 2026-12-02: the static `/systems` has its work section, but in Webflow the Collection List's `ai-integration` filter was refused by the API (MPS Conflict, three tries) and the unfiltered list showed Umbrella, so it was removed. Rebuild it in the Designer: copy the work section from `/webflow-websites`, paste it before the FAQ on `/systems`, change the heading to "Systems we've built" and the filter to Systems is On.
 - Tile images are 800x600, `assets/work/<slug>-tile.svg` statically and the
   `tile` Image field in Webflow. The tile links by the `case-link` stopgap; see
   the gotchas.
