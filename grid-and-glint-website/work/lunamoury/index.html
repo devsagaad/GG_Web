@@ -88,24 +88,33 @@
   <section class="sec wrap" id="decisions" aria-labelledby="h-decisions">
     <div class="xs"><span class="x"></span><span class="x"></span><span class="x"></span></div>
     <div class="inner">
-      <div class="sec-head"><span class="lbl a">Design decisions</span><h2 class="disp" id="h-decisions">Why it looks this way</h2></div>
+      <div class="sec-head"><span class="lbl a">Case study</span><h2 class="disp" id="h-decisions">How we made it</h2></div>
       <div class="prose">
-        <h3>One idea for every celebration</h3>
-        <p>The strategy came first. Lunamoury serves very different days, from a 7th birthday to a golden anniversary, so the brand needed one idea that fits all of them. The line it settled on is &#8220;a cradle of loving memories&#8221;: from the first invite to the last photo, everything is held with care.</p>
-        <h3>Two directions, then the best of both</h3>
-        <p>We built two directions from the strategy. The Cradle carried that idea in an open, warm mark. The Seal leaned on invitation heritage: a monogram pressed like wax, with editorial type. Each board was checked against every celebration type, against printing at small sizes, and against the brands Lunamoury admires.</p>
-        <p>The final identity takes the cradle as the mark and The Seal&#8217;s refined type, and keeps the seal as an application: stamps, stickers, QR table cards and packaging.</p>
-        <h3>A mark drawn to be held</h3>
-        <p>The mark is a heart held in a cradle, inside a woven nest. It comes stacked, beside the wordmark, as the word alone, and as a round brush seal for wax, foil and emboss. Every file is plain paths, so it opens the same way in Webflow, Figma, Canva and a print shop. On screen the mark is never smaller than 24 pixels; in print, never under 12 millimetres.</p>
+        <h3>The problem</h3>
+        <p>A Filipino celebration is spread across too many places. The invitation lives in one app, replies are chased one by one in chat, and the day&#8217;s photos sit on a hundred guests&#8217; phones until someone asks for them. Lunamoury wanted to carry a celebration from the first invite to the last photo, for days as different as a 7th birthday, an 18th debut and a golden anniversary.</p>
+        <h3>The insight</h3>
+        <p>Before designing anything, we mapped the market, the people and the searches.</p>
+        <ul>
+          <li><strong>Most tools do one part.</strong> Invitation tools stop at the RSVP. Photo-sharing tools start at the party, and many keep the photos for only a few weeks. So the product became one journey with one look from start to finish: Plan, Celebrate, Remember.</li>
+          <li><strong>The guest list is spread out too.</strong> Hosts were tired of chasing replies, cousins abroad live on Messenger and Viber, and grandparents want paper. So guests reply from a link with no account, and the printed invitation carries a QR code to the same RSVP.</li>
+          <li><strong>Each celebration has its own worries.</strong> A debut has two decision-makers, the debutante and a parent, so a celebration can have co-hosts. Children appear in christening and birthday photos, so galleries are private by default and location data is removed from every photo.</li>
+          <li><strong>People search for the service, not the occasion.</strong> They type &#8220;e-invite with RSVP&#8221; or &#8220;QR photo sharing&#8221;. So each service got its own page that answers those questions plainly, in a form search engines and AI assistants can quote.</li>
+          <li><strong>The brands Lunamoury admires are calm.</strong> Aesop, Kinfolk and Rhode are quiet, never pushy, and let their pictures carry the colour. So the brand stays neutral, and prices are round numbers shown plainly.</li>
+        </ul>
+        <h3>The idea</h3>
+        <p>One line holds all of it: &#8220;a cradle of loving memories&#8221;. Everything from the first invite to the last photo is held with care.</p>
+        <p>We built two directions from that line. The Cradle drew the idea as an open, warm mark. The Seal leaned on invitation heritage, with a monogram pressed like wax and editorial type. We tested both against every celebration type, against print at small sizes, and against the reference brands. The final identity keeps the cradle as the mark, takes The Seal&#8217;s refined type, and uses the seal as an application on stamps, stickers, QR table cards and packaging.</p>
+        <p>The mark is a heart held in a cradle, inside a woven nest. It is never shown smaller than 24 pixels on screen or 12 millimetres in print, and every file is plain paths, so it opens the same way in Webflow, Figma, Canva and a print shop.</p>
         <figure><img src="/assets/work/lunamoury-logo-suite.svg" width="1600" height="700" alt="Lunamoury lockups: the stacked logo and the round brush seal in Mulberry on Ivory, and the stacked logo in Ivory on Mulberry." loading="lazy"><figcaption>The stacked lockup, the brush seal, and the reversed lockup.</figcaption></figure>
-        <h3>Quiet colour, so the photos can speak</h3>
-        <p>Six base colours keep the brand calm: Mulberry for type and small accents, with Ivory, Blush, Brass, Sage and Cocoa. Each kind of celebration gets its own accent set on top, so a debut and a kid&#8217;s birthday feel different but still belong together. Every text pairing is checked to pass a 4.5 to 1 contrast ratio.</p>
-        <p>The type is Cormorant Garamond for headlines and the wordmark, DM Sans for reading, and a script used sparingly for names.</p>
+        <p>The colour stays quiet so the photos can speak. Six base colours lead, with Mulberry for type and small accents, and each kind of celebration adds its own accent set. Every text pairing passes a 4.5 to 1 contrast check. The type is Cormorant Garamond for headlines, DM Sans for reading, and a script kept for names.</p>
         <figure><img src="/assets/work/lunamoury-palette.svg" width="1600" height="420" alt="The Lunamoury base palette: Mulberry #4A2640, Ivory #FAF5EE, Blush #F3D9D4, Brass #B88A4A, Sage #A9B8A3 and Cocoa #2E2328." loading="lazy"><figcaption>The base palette.</figcaption></figure>
-        <h3>The website</h3>
-        <p>The <a href="/webflow-websites">Webflow website</a> at <a href="https://lunamoury.com" rel="noopener">lunamoury.com</a> was planned from a sitemap, a keyword and answer map, and a copy deck written in Lunamoury&#8217;s voice before any page was designed. Packages and prices are shown plainly, and visitors can open a sample celebration on their phone before they buy.</p>
-        <h3>The app</h3>
-        <p>The <a href="/systems">Custom System</a> behind it follows a celebration from start to finish. Plan: a themed invitation, and replies from Messenger or Viber with no account. Celebrate: one QR code on the tables, so guests share photos and videos from their phones, with location data removed from every photo. Remember: the shared gallery becomes the album, ready to download. It was scoped in a Product Spec and a clickable prototype, then built in short sprints and tested on phones.</p>
+        <h3>The result</h3>
+        <p>Lunamoury now has one identity across its <a href="/webflow-websites">Webflow website</a>, its app and its printed pieces.</p>
+        <ul>
+          <li><a href="https://lunamoury.com" rel="noopener">lunamoury.com</a> is live, with each service on its own page, packages and prices shown plainly, and sample celebrations to open on a phone before buying.</li>
+          <li>The app, a <a href="/systems">Custom System</a>, runs the whole journey: themed invitations and replies, a QR code for guests&#8217; photos and videos, and a gallery that becomes the album. It was scoped in a Product Spec and a clickable prototype, then built in short sprints and tested on phones.</li>
+          <li>The first real celebration on it is booked for December 2026.</li>
+        </ul>
       </div>
       <div class="actions page-cta"><a class="btn mag" href="/contact">Start a project <span class="arr">&#8594;</span></a><a class="btn ghost" href="/pricing">See pricing</a></div>
     </div>
