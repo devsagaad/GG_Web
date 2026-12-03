@@ -119,6 +119,10 @@ def paths(file):
     return re.findall(r'<path d="([^"]*)"[^>]*?fill="([^"]*)"', s)
 
 
+LK_MONO = re.findall(r'<path d="([^"]*)"', open(os.path.join(ART, 'umbrella-lockup-mono.svg')).read())
+LK_MONO_EO = ['fill-rule="evenodd"' in t for t in re.findall(r'<path [^>]*>', open(os.path.join(ART, 'umbrella-lockup-mono.svg')).read())]   # the band is an even-odd hole   # the official one-colour lockup: 0-6 mark, 7-11 name
+assert len(LK_MONO) == 12, 'mono lockup changed: %d paths' % len(LK_MONO)
+MONO_K = 582.818 / 538.0                       # mono file -> colour lockup size
 LK = paths('umbrella-lockup.svg')            # 0-7 UMBRELLA, 8-19 DENTAL CLINIC, 20-21 canopy, 22-24 stripes
 assert len(LK) == 25, 'lockup changed: %d paths' % len(LK)
 RAIN = paths('umbrella-rainbow.svg')          # yellow, cyan, coral
@@ -136,23 +140,25 @@ def mark_defs():
     out = ['<path id="u-cn" d="%s %s"/>' % (d(20), d(21)),
            '<path id="u-sy" d="%s"/>' % d(22), '<path id="u-sc" d="%s"/>' % d(23), '<path id="u-sr" d="%s"/>' % d(24),
            '<path id="u-C" d="%s"/>' % d(19)]
+    mp = lambda i: '<path d="%s"%s/>' % (LK_MONO[i], ' fill-rule="evenodd"' if LK_MONO_EO[i] else '')
+    out.append('<g id="u-mk-mono">%s</g>' % ''.join(mp(i) for i in range(0, 7)))
+    out.append('<g id="u-lk-mono">%s</g>' % ''.join(mp(i) for i in range(len(LK_MONO))))
     out.append('<g id="u-word">%s</g>' % ''.join('<path d="%s"/>' % d(i) for i in range(0, 8)))
     out.append('<g id="u-sub">%s</g>' % ''.join('<path d="%s"/>' % d(i) for i in range(8, 20)))
     return ''.join(out)
 
 
-def mark(fill, gap, tr='', cls=''):
-    """The logomark in one colour. The inner stripe takes the background
-    colour, which leaves the thin slit the guidelines show."""
+def mark(fill, gap=None, tr='', cls=''):
+    """The official one-colour logomark (from the mono lockup in the
+    guidelines), at the colour mark's size. The rainbow band is cut out,
+    so the background shows through it."""
     a = ' class="%s"' % cls if cls else ''
     t = ' transform="%s"' % tr if tr else ''
-    return ('<g%s%s><use href="#u-cn" fill="%s"/><use href="#u-sy" fill="%s"/><use href="#u-sc" fill="%s"/><use href="#u-sr" fill="%s"/></g>'
-            % (a, t, fill, fill, gap, fill))
+    return '<g%s%s><g transform="scale(%.5f)"><use href="#u-mk-mono" fill="%s"/></g></g>' % (a, t, MONO_K, fill)
 
 
 def lockup_mono(fill, gap, tr):
-    return ('<g transform="%s">%s<use href="#u-word" fill="%s"/><use href="#u-sub" fill="%s"/></g>'
-            % (tr, mark(fill, gap), fill, fill))
+    return '<g transform="%s"><g transform="scale(%.5f)"><use href="#u-lk-mono" fill="%s"/></g></g>' % (tr, MONO_K, fill)
 
 
 def lockup_live(tr):
@@ -501,10 +507,7 @@ def seal(cx, cy, d, i=0):
     ring = ring_text(HB, 'TOP-RATED • HIGH-QUALITY • AFFORDABLE •', 10.5, 64, 64, 48, BLUE, 298)
     mk = 58 / MW
     inner = ('<circle cx="64" cy="64" r="64" fill="#fff"/>' + ring +
-             mark(BLUE, '#fff', 'translate(%s %s) scale(%.4f)' % (f(64 - MW * mk / 2), f(64 - MH * mk / 2), mk)).replace(
-                 '<use href="#u-sy" fill="%s"/>' % BLUE, '<use href="#u-sy" fill="%s"/>' % YEL).replace(
-                 '<use href="#u-sr" fill="%s"/>' % BLUE, '<use href="#u-sr" fill="%s"/>' % CORAL).replace(
-                 '<use href="#u-sc" fill="#fff"/>', '<use href="#u-sc" fill="%s"/>' % CYAN))
+             '<g transform="translate(%s %s) scale(%.4f)">%s</g>' % (f(64 - MW * mk / 2), f(64 - MH * mk / 2), mk, mark_color()))
     return ('<g transform="translate(%s %s) scale(%.4f)"><g class="u-seal" style="--i:%d">%s</g></g>'
             % (f(cx - d / 2), f(cy - d / 2), sc, i, inner))
 

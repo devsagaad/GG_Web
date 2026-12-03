@@ -257,24 +257,61 @@
         fig.querySelector('.u-fs').textContent = s.fs;
         btns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-fmt') === f ? 'true' : 'false'); });
       };
-      var cur = solve('post'), raf = 0, timers = [];
+      var lstate = solve('post'), raf = 0, timers = [];
       var go = function (f) {
-        var a = cur, b = solve(f), t0 = 0;
+        var a = lstate, b = solve(f), t0 = 0;
         read(f, b); cancelAnimationFrame(raf);
-        if (reduce) { draw(b); cur = b; return; }
+        if (reduce) { draw(b); lstate = b; return; }
         var L = function (p, q, k) { return p + (q - p) * k; };
         raf = requestAnimationFrame(function step(t) {
           if (!t0) t0 = t;
           var k = Math.min(1, (t - t0) / 700), e = k < 0.5 ? 16 * Math.pow(k, 5) : 1 - Math.pow(-2 * k + 2, 5) / 2, s = { pos: {} };
           ['W', 'H', 'm', 'fs'].forEach(function (p) { s[p] = L(a[p], b[p], e); });
           for (var w in b.pos) s.pos[w] = [L(a.pos[w][0], b.pos[w][0], e), L(a.pos[w][1], b.pos[w][1], e)];
-          draw(s); cur = s;
-          if (k < 1) raf = requestAnimationFrame(step); else cur = b;
+          draw(s); lstate = s;
+          if (k < 1) raf = requestAnimationFrame(step); else lstate = b;
         });
       };
       btns.forEach(function (b) { b.addEventListener('click', function () { timers.forEach(clearTimeout); go(b.getAttribute('data-fmt')); }); });
       fig.querySelector('.u-fmt').hidden = false;
       lay.csPlay = function () { [['banner', 900], ['story', 2600], ['post', 4300]].forEach(function (p) { timers.push(setTimeout(function () { go(p[0]); }, p[1])); }); };
+    }
+    /* Scroll lens, after pivenilya.com's curved screen. Blocks entering the
+       top or bottom 22% of the screen tilt away and split into the brand's
+       coral and cyan, by how fast the page is moving: a gentle scroll gives
+       a hint, a flick gives a strong split, and at rest there is none. The
+       film grain moves only while scrolling. Off for reduced motion. */
+    if (!reduce) {
+      var lensEls = cs.querySelectorAll('.cs-art, .cs-cover .cs-frame, .cs-part h2, .cs-stats, .cs-log li, .cs-next .disp, .cs-pair figure > .cs-art');
+      var lens = document.createElement('div');
+      lens.className = 'cs-lens'; lens.setAttribute('aria-hidden', 'true');
+      lens.innerHTML = '<i class="cs-lens-t"></i><i class="cs-lens-b"></i><i class="cs-grain"></i><i class="cs-vig"></i>';
+      document.body.appendChild(lens);
+      var lastY = scrollY, lastT = 0, vel = 0, lraf = 0, gf = 0;
+      var lensFrame = function (t) {
+        var dt = lastT ? Math.max(8, t - lastT) : 16, y = scrollY, raw = Math.min(1, Math.abs(y - lastY) / dt / 3.2);
+        var dir = y >= lastY ? 1 : -1;
+        lastY = y; lastT = t;
+        vel += (raw - vel) * (raw > vel ? 0.35 : 0.08);
+        var H = innerHeight, zone = H * 0.22;
+        root.style.setProperty('--lens', vel.toFixed(3));
+        if (vel > 0.02 && (gf++ % 2 === 0)) lens.style.setProperty('--gx', ((Math.random() * 200) | 0) + 'px'), lens.style.setProperty('--gy', ((Math.random() * 200) | 0) + 'px');
+        lensEls.forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > H) { if (el.style.transform) { el.style.transform = ''; el.style.filter = ''; } return; }
+          var top = Math.max(0, 1 - Math.max(0, r.top) / zone) * (r.top < zone ? 1 : 0);
+          var bot = Math.max(0, 1 - Math.max(0, H - r.bottom) / zone) * (r.bottom > H - zone ? 1 : 0);
+          var z = Math.max(top, bot), k = z * vel;
+          if (k < 0.004) { if (el.style.transform) { el.style.transform = ''; el.style.filter = ''; } return; }
+          var up = top >= bot ? 1 : -1, d = (k * 9).toFixed(2);
+          el.style.transformOrigin = up > 0 ? '50% 100%' : '50% 0%';
+          el.style.transform = 'perspective(1100px) rotateX(' + (up * k * 16).toFixed(2) + 'deg) scale(' + (1 - k * 0.05).toFixed(4) + ')';
+          el.style.filter = 'drop-shadow(0 ' + (dir * d) + 'px rgba(229,101,85,.7)) drop-shadow(0 ' + (-dir * d) + 'px rgba(102,202,229,.7))';
+        });
+        if (vel > 0.003 || Math.abs(scrollY - lastY) > 0) lraf = requestAnimationFrame(lensFrame);
+        else { lraf = 0; lastT = 0; root.style.setProperty('--lens', '0'); }
+      };
+      addEventListener('scroll', function () { if (!lraf) { lastY = scrollY; lraf = requestAnimationFrame(lensFrame); } }, { passive: true });
     }
     var rail = cs.querySelector('.cs-rail');
     if (rail && 'IntersectionObserver' in window) {
