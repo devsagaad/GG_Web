@@ -82,12 +82,12 @@
   var fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   addEventListener('pointermove', function (e) {
     xy.textContent = pad(e.clientX) + ' X ' + pad(e.clientY) + ' Y';
-    if (!fine) return;
+    if (!fine || !cur) return;
     cur.classList.add('live');
     cur.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)' + (e.target.closest && e.target.closest('a,button,input') ? ' scale(1.6)' : '');
     curxy.textContent = pad(e.clientX) + ' · ' + pad(e.clientY);
   }, { passive: true });
-  document.addEventListener('pointerleave', function () { cur.classList.remove('live'); });
+  document.addEventListener('pointerleave', function () { if (cur) cur.classList.remove('live'); });
 
   /* ---- text scramble on hover, mono-decoder style ---- */
   var GL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+×#';
