@@ -875,8 +875,8 @@ body:has(.brief-wrap) .foot-cta { display: none; }
 @media (prefers-reduced-motion: reduce) { .cs-gl { display: none; } }
 .cs-lens i { position: absolute; left: 0; right: 0; display: block; }
 .cs-lens-t, .cs-lens-b { height: 32vh; -webkit-backdrop-filter: blur(calc(var(--lens, 0) * 7px)) saturate(calc(1 + var(--lens, 0) * 0.5)); backdrop-filter: blur(calc(var(--lens, 0) * 7px)) saturate(calc(1 + var(--lens, 0) * 0.5)); }
-.cs-lens-t { top: 0; height: 48vh; -webkit-mask-image: radial-gradient(85% 100% at 50% 0%, #000 0%, rgba(0,0,0,.6) 30%, rgba(0,0,0,.2) 55%, transparent 75%); mask-image: radial-gradient(85% 100% at 50% 0%, #000 0%, rgba(0,0,0,.6) 30%, rgba(0,0,0,.2) 55%, transparent 75%); }
-.cs-lens-b { bottom: 0; height: 48vh; -webkit-mask-image: radial-gradient(85% 100% at 50% 100%, #000 0%, rgba(0,0,0,.6) 30%, rgba(0,0,0,.2) 55%, transparent 75%); mask-image: radial-gradient(85% 100% at 50% 100%, #000 0%, rgba(0,0,0,.6) 30%, rgba(0,0,0,.2) 55%, transparent 75%); }
+.cs-lens-t { top: 0; height: 48vh; -webkit-mask-image: radial-gradient(150% 70% at 50% 0%, #000 0%, rgba(0,0,0,.6) 30%, rgba(0,0,0,.2) 55%, transparent 75%); mask-image: radial-gradient(150% 70% at 50% 0%, #000 0%, rgba(0,0,0,.6) 30%, rgba(0,0,0,.2) 55%, transparent 75%); }
+.cs-lens-b { bottom: 0; height: 48vh; -webkit-mask-image: radial-gradient(150% 70% at 50% 100%, #000 0%, rgba(0,0,0,.6) 30%, rgba(0,0,0,.2) 55%, transparent 75%); mask-image: radial-gradient(150% 70% at 50% 100%, #000 0%, rgba(0,0,0,.6) 30%, rgba(0,0,0,.2) 55%, transparent 75%); }
 .cs-grain { inset: 0; opacity: calc(0.05 + var(--lens, 0) * 0.07); mix-blend-mode: overlay;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.1 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
   background-position: var(--gx, 0) var(--gy, 0); }

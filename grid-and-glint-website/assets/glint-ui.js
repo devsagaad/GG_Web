@@ -285,9 +285,9 @@
     if (!reduce) {
       /* WebGL lens for the visuals: each finished SVG scene becomes a texture,
          and while the page moves a fixed canvas draws it on a fine mesh whose
-         rows pinch toward the centre and stretch outward near the top and
-         bottom edges (the zone's edge is an arc, reaching deepest in the
-         middle, like a curved screen), with red and blue pulled apart along the scroll. At
+         rows stretch outward near the top and bottom edges, so the corners
+         overshoot toward their own side (the zone reaches deepest at the
+         sides, like a curved screen), with red and blue pulled apart along the scroll. At
          rest the canvas clears and the real SVG shows again. Without WebGL
          the scenes stay as they are. */
       var gl = null, glc = null, glu = {}, nIdx = 0, tex = new Map(), defsHTML = '';
@@ -302,9 +302,9 @@
           if (!gl) { glc = null; return; }
           var sh = function (type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
           var vs = 'attribute vec2 aUv;uniform vec4 uRect;uniform vec2 uView;uniform float uK,uZone;varying vec2 vUv;varying float vT;' +
-            'void main(){vUv=aUv;vec2 p=uRect.xy+aUv*uRect.zw;float nx=(p.x/uView.x)*2.-1.;float z=uZone*(1.25-.72*nx*nx);' +
+            'void main(){vUv=aUv;vec2 p=uRect.xy+aUv*uRect.zw;float nx=(p.x/uView.x)*2.-1.;float z=uZone*(.75+.75*nx*nx);' +
             'float tp=smoothstep(0.,1.,clamp((z-p.y)/z,0.,1.));float bt=smoothstep(0.,1.,clamp((p.y-(uView.y-z))/z,0.,1.));' +
-            'float t=max(tp,bt);float s=t*t*uK;float sg=tp>bt?-1.:1.;float cx=uView.x*.5;p.x=cx+(p.x-cx)*(1.-.3*s);p.y+=sg*s*uZone*(.6-.42*nx*nx);vT=s;' +
+            'float t=max(tp,bt);float s=t*t*uK;float sg=tp>bt?-1.:1.;float cx=uView.x*.5;p.x=cx+(p.x-cx)*(1.+.24*s);p.y+=sg*s*uZone*(.12+.5*nx*nx);vT=s;' +
             'gl_Position=vec4(p.x/uView.x*2.-1.,1.-p.y/uView.y*2.,0.,1.);}';
           var fs = 'precision mediump float;uniform sampler2D uTex;uniform float uSplit,uDir;varying vec2 vUv;varying float vT;' +
             'void main(){vec2 d=vec2(0.,vT*uSplit*uDir);vec4 c=texture2D(uTex,vUv),r=texture2D(uTex,vUv+d),b=texture2D(uTex,vUv-d);' +
@@ -445,7 +445,7 @@
         gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform2f(glu.uView, W, H); gl.uniform1f(glu.uZone, zone); gl.uniform1f(glu.uDir, dir); gl.uniform1i(glu.uTex, 0);
         items.forEach(function (svg) {
-          var r = svg.getBoundingClientRect(), vis = r.bottom > 0 && r.top < H, edge = r.top < zone * 1.25 || r.bottom > H - zone * 1.25;
+          var r = svg.getBoundingClientRect(), vis = r.bottom > 0 && r.top < H, edge = r.top < zone * 1.5 || r.bottom > H - zone * 1.5;
           var live = !(svg instanceof SVGElement) || !!svg.querySelector('.u-ribbon'), ok = vis && edge && ready(svg), e = tex.get(svg);
           if (e && e.failed) return;
           if (ok && !e) { if (!(svg instanceof SVGElement) || !live || vel > 0.05) raster(svg); }
