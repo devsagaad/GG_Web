@@ -220,7 +220,7 @@
           if (t.classList.contains('cs-stats')) t.querySelectorAll('[data-count]').forEach(count);
           if (t.hasAttribute('data-cs-layout') && t.csPlay) t.csPlay();
         });
-      }, { rootMargin: '0px 0px -12% 0px' });
+      }, { rootMargin: '0px 0px -26% 0px' });   /* entrances play above the scroll lens's bottom zone */
       cs.querySelectorAll('.cs-rise, .cs-glint, .cs-join, .cs-part, .cs-log, .cs-stats, .cs-svg').forEach(function (el) { cio.observe(el); });
     }
     /* The layout rule, live: the template is re-set for each format with the
@@ -345,12 +345,31 @@
       var layoutBusy = 0;
       /* only a scene at rest is swapped for its snapshot, so nothing jumps:
          it has played, and the layout template is not changing format */
+      /* A block is handed to the lens only once its entrance has really
+         finished: it has its .in, the scripted label decode and count-up
+         have had their time, and the browser reports no running animation
+         or transition inside it (the never-ending ribbon aside). Once
+         settled it stays settled. */
+      var settled = function (el, host) {
+        if (el.__settled) return true;
+        if (!host.classList.contains('in') || Date.now() - (+host.getAttribute('data-in-at') || 0) < 1300) return false;
+        if (el.getAnimations) {
+          var running = el.getAnimations({ subtree: true }).some(function (a) {
+            var tm = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+            return a.playState === 'running' && !(tm && tm.iterations === Infinity);
+          });
+          if (running) return false;
+        } else if (Date.now() - (+host.getAttribute('data-in-at') || 0) < 3400) return false;
+        el.__settled = true;
+        return true;
+      };
       var ready = function (svg) {
         if (!(svg instanceof SVGElement)) {
           var host = svg.closest('[data-in-at]') || svg.querySelector('[data-in-at]');
-          return host ? played(host) : document.readyState === 'complete';
+          return host ? settled(svg, host) : document.readyState === 'complete';
         }
-        if (!played(svg)) return false;
+        if (!svg.hasAttribute('data-cs-layout') && !settled(svg, svg)) return false;
+        if (svg.hasAttribute('data-cs-layout') && !played(svg)) return false;
         if (svg.hasAttribute('data-cs-layout')) return Date.now() > layoutBusy && Date.now() - (+svg.getAttribute('data-in-at') || 0) > 5600;
         return true;
       };
@@ -449,6 +468,11 @@
           var live = !(svg instanceof SVGElement) || !!svg.querySelector('.u-ribbon'), ok = vis && edge && ready(svg), e = tex.get(svg);
           if (e && e.failed) return;
           if (ok && !e) { if (!(svg instanceof SVGElement) || !live || vel > 0.05) raster(svg); }
+          /* last check before taking a block over: never mid-animation */
+          if (ok && !shown.has(svg) && svg.getAnimations && svg.getAnimations({ subtree: true }).some(function (a) {
+            var tm = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+            return a.playState === 'running' && !(tm && tm.iterations === Infinity);
+          })) ok = false;
           var target = ok && e && e.ready ? Math.min(1, (live ? 0 : REST) + vel * 1.1) : 0;
           var c = amt.get(svg) || 0;
           c += (target - c) * (target > c ? 0.22 : 0.12);
