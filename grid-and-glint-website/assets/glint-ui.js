@@ -220,7 +220,7 @@
           if (t.classList.contains('cs-stats')) t.querySelectorAll('[data-count]').forEach(count);
           if (t.hasAttribute('data-cs-layout') && t.csPlay) t.csPlay();
         });
-      }, { rootMargin: '0px 0px -26% 0px' });   /* entrances play above the scroll lens's bottom zone */
+      }, { rootMargin: '0px 0px -12% 0px' });
       cs.querySelectorAll('.cs-rise, .cs-glint, .cs-join, .cs-part, .cs-log, .cs-stats, .cs-svg').forEach(function (el) { cio.observe(el); });
     }
     /* The layout rule, live: the template is re-set for each format with the
@@ -292,9 +292,22 @@
          the scenes stay as they are. */
       var gl = null, glc = null, glu = {}, nIdx = 0, tex = new Map(), defsHTML = '';
       var glEls = cs.querySelectorAll('svg.cs-svg');
-      var items = [].slice.call(glEls).concat([].slice.call(cs.querySelectorAll(
-        '.page-hero .crumbs, .page-hero h1, .page-hero .lede, .cs-spec, .cs-part .cs-k, .cs-part h2, .cs-note, .cs-join, .cs-log li, ' +
-        '.cs-stats, .cs-verdict, figcaption, .u-fmt, .cs-shipped, .page-cta, .cs-next a')).filter(function (el) { return !el.querySelector('svg.cs-svg'); }));
+      /* Every element is covered: each section (and the footer) is walked,
+         and its content taken block by block. A block that holds an SVG
+         scene is split, so the scene gets its own snapshot. */
+      var items = [];
+      var walk = function (el) {
+        [].forEach.call(el.children, function (c) {
+          if (c.matches('svg.cs-svg')) { items.push(c); return; }
+          if (c.matches('script, style, link, meta, .u-defs, .cs-rail, [hidden]')) return;
+          /* layout wrappers are split into their parts, so each part joins
+             the lens as soon as it has settled */
+          if (c.querySelector('svg.cs-svg') || c.matches('.inner, .cs-cols, .cs-pair, figure, .foot-cta, .foot-links')) { walk(c); return; }
+          if (c.getBoundingClientRect().width || c.offsetHeight) items.push(c);
+        });
+      };
+      [].forEach.call(cs.querySelectorAll(':scope > section'), walk);
+      var foot = document.querySelector('.site-foot'); if (foot) walk(foot);
       (function () {
         try {
           glc = document.createElement('canvas'); glc.className = 'cs-gl'; glc.setAttribute('aria-hidden', 'true');
@@ -352,7 +365,14 @@
          settled it stays settled. */
       var settled = function (el, host) {
         if (el.__settled) return true;
-        if (!host.classList.contains('in') || Date.now() - (+host.getAttribute('data-in-at') || 0) < 1300) return false;
+        /* only blocks with a scripted decode or count-up need a moment more */
+        var hold = (el.matches('.cs-k, .cs-log, .cs-stats') || el.querySelector('.scr, [data-count]')) ? 700 : 0;
+        if (!host.classList.contains('in') || Date.now() - (+host.getAttribute('data-in-at') || 0) < hold) return false;
+        /* everything inside with an entrance must have had it too */
+        var REV = '.cs-rise, .cs-join, .cs-log, .cs-stats, .cs-glint, .cs-part, .cs-svg';
+        if ((el.matches(REV) && !el.classList.contains('in')) || el.querySelector('.cs-rise:not(.in), .cs-join:not(.in), .cs-log:not(.in), .cs-stats:not(.in), .cs-glint:not(.in), .cs-svg:not(.in)')) return false;
+        var inner = el.querySelectorAll('[data-in-at]');
+        for (var q = 0; q < inner.length; q++) if (Date.now() - (+inner[q].getAttribute('data-in-at') || 0) < hold) return false;
         if (el.getAnimations) {
           var running = el.getAnimations({ subtree: true }).some(function (a) {
             var tm = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
@@ -400,7 +420,8 @@
         loadH2i().then(function (h) {
           if (!h) return null;
           var f = h2iFonts !== null ? Promise.resolve(h2iFonts) : h.getFontEmbedCSS(document.body).then(function (c) { h2iFonts = c; return c; }, function () { h2iFonts = ''; return ''; });
-          return f.then(function (css) { return h.toCanvas(el, { pixelRatio: Math.min(devicePixelRatio || 1, 2), fontEmbedCSS: css }); });
+          var rr = el.getBoundingClientRect(), pr = Math.min(devicePixelRatio || 1, 2, 2048 / Math.max(1, rr.width, rr.height));
+          return f.then(function (css) { return h.toCanvas(el, { pixelRatio: pr, fontEmbedCSS: css }); });
         }).then(function (cv) { if (cv && cv.width) { entry.t = upload(cv); entry.ready = true; } else entry.failed = true; }, function () { entry.failed = true; })
           .then(function () { qbusy = false; setTimeout(pump, 40); });
       };
@@ -432,23 +453,49 @@
       };
       var lay2 = cs.querySelector('[data-cs-layout]');
       if (lay2) lay2.closest('figure').addEventListener('click', function () { layoutBusy = Date.now() + 900; var e = tex.get(lay2); if (e && e.t) gl.deleteTexture(e.t); tex.delete(lay2); });
+      /* snapshots are built while idle for blocks within a screen of view,
+         as soon as each one has settled, and rebuilt after it changes */
+      var near = new Set();
+      var schedule = function (t) {
+        if (t.__sched || tex.has(t) || (t.querySelector && t.querySelector('.u-ribbon'))) return;
+        t.__sched = true;
+        (function wait() {
+          if (tex.has(t) || !near.has(t)) { t.__sched = false; return; }
+          /* SVG snapshots show the finished scene, so they can be built before
+             the scene has played; text is captured as it is, so it waits */
+          var early = t instanceof SVGElement && !t.hasAttribute('data-cs-layout');
+          if (!early && !ready(t)) { setTimeout(wait, 600); return; }
+          var go = function () { t.__sched = false; if (!tex.has(t)) raster(t); };
+          if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 600 }); else setTimeout(go, 200);
+        })();
+      };
       if (gl && 'IntersectionObserver' in window) {
         var pre = new IntersectionObserver(function (es) {
-          es.forEach(function (e) {
-            if (!e.isIntersecting || tex.has(e.target)) return;
-            var t = e.target; pre.unobserve(t);
-            if (t.querySelector('.u-ribbon')) return;         /* moving scenes are taken when needed */
-            (function wait() {
-              if (tex.has(t)) return;
-              if (!ready(t)) { setTimeout(wait, 800); return; }
-              var go = function () { if (!tex.has(t)) raster(t); };
-              if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 600 }); else setTimeout(go, 300);
-            })();
-          });
+          es.forEach(function (e) { if (e.isIntersecting) { near.add(e.target); schedule(e.target); } else near.delete(e.target); });
         }, { rootMargin: '100% 0px 100% 0px' });
         items.forEach(function (el) { pre.observe(el); });
       }
-      var shown = new Set(), amt = new Map(), REST = 0.2;
+      var shown = new Set(), amt = new Map(), REST = 0.2, itemSet = new Set(items);
+      if (location.hash === '#lensdebug') window.__lens = { items: items, tex: tex, shown: shown };
+      var invalidate = function (it) {
+        var e = tex.get(it); if (!e) return;
+        if (e.t) gl.deleteTexture(e.t);
+        tex.delete(it);
+        if (shown.has(it)) { it.style.opacity = ''; shown.delete(it); amt.set(it, 0); }
+        it.__settled = false;
+        schedule(it);
+      };
+      if (gl && 'MutationObserver' in window) {
+        var owner = function (n) { while (n && n !== document.body) { if (itemSet.has(n)) return n; n = n.parentNode; } return null; };
+        new MutationObserver(function (ms) {
+          ms.forEach(function (m) {
+            var t = m.target.nodeType === 3 ? m.target.parentNode : m.target;
+            if (t && t.closest && t.closest('#clock, #xy, #cur-xy')) return;   /* live readouts tick every second */
+            if (m.type === 'attributes' && itemSet.has(t) && (m.attributeName === 'style' || m.attributeName === 'class')) return;
+            var it = owner(t); if (it && tex.has(it) && tex.get(it).ready) invalidate(it);
+          });
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'transform', 'width', 'height', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'aria-pressed', 'hidden', 'href'] });
+      }
       if (gl && 'MutationObserver' in window) new MutationObserver(function () {
         glRest(); tex.forEach(function (e) { if (e.t) gl.deleteTexture(e.t); }); tex.clear(); queue = [];
       }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
