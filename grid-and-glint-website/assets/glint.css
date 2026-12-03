@@ -870,6 +870,8 @@ body:has(.brief-wrap) .foot-cta { display: none; }
    flick. The top and bottom bands blur what passes under them, the grain
    steps while the page moves, and the vignette deepens with speed. */
 .cs-lens { position: fixed; inset: 0; z-index: 11; pointer-events: none; }
+.cs-gl { position: fixed; inset: 0; z-index: 10; width: 100vw; height: 100vh; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .cs-gl { display: none; } }
 .cs-lens i { position: absolute; left: 0; right: 0; display: block; }
 .cs-lens-t, .cs-lens-b { height: 22vh; -webkit-backdrop-filter: blur(calc(var(--lens, 0) * 7px)) saturate(calc(1 + var(--lens, 0) * 0.5)); backdrop-filter: blur(calc(var(--lens, 0) * 7px)) saturate(calc(1 + var(--lens, 0) * 0.5)); }
 .cs-lens-t { top: 0; -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }

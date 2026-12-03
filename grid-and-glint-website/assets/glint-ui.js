@@ -214,7 +214,7 @@
       var cio = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
           if (!e.isIntersecting) return;
-          var t = e.target; t.classList.add('in'); cio.unobserve(t);
+          var t = e.target; t.classList.add('in'); t.setAttribute('data-in-at', Date.now()); cio.unobserve(t);
           if (t.classList.contains('cs-part')) t.querySelectorAll('.cs-k .scr').forEach(decode);
           if (t.classList.contains('cs-log')) t.querySelectorAll('.scr').forEach(function (s, i) { setTimeout(function () { decode(s); }, i * 60); });
           if (t.classList.contains('cs-stats')) t.querySelectorAll('[data-count]').forEach(count);
@@ -282,20 +282,117 @@
        a hint, a flick gives a strong split, and at rest there is none. The
        film grain moves only while scrolling. Off for reduced motion. */
     if (!reduce) {
-      var lensEls = cs.querySelectorAll('.cs-art, .cs-cover .cs-frame, .cs-part h2, .cs-stats, .cs-log li, .cs-next .disp, .cs-pair figure > .cs-art');
+      /* WebGL lens for the visuals: each finished SVG scene becomes a texture,
+         and while the page moves a fixed canvas draws it on a fine mesh whose
+         rows pinch toward the centre and stretch outward near the top and
+         bottom edges, with red and blue pulled apart along the scroll. At
+         rest the canvas clears and the real SVG shows again. Without WebGL
+         the CSS tilt below covers the scenes too. */
+      var gl = null, glc = null, glu = {}, nIdx = 0, tex = new Map(), defsHTML = '';
+      var glEls = cs.querySelectorAll('svg.cs-svg');
+      (function () {
+        try {
+          glc = document.createElement('canvas'); glc.className = 'cs-gl'; glc.setAttribute('aria-hidden', 'true');
+          gl = glc.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+          if (!gl) { glc = null; return; }
+          var sh = function (type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+          var vs = 'attribute vec2 aUv;uniform vec4 uRect;uniform vec2 uView;uniform float uK,uZone;varying vec2 vUv;varying float vT;' +
+            'void main(){vUv=aUv;vec2 p=uRect.xy+aUv*uRect.zw;float tp=clamp((uZone-p.y)/uZone,0.,1.);float bt=clamp((p.y-(uView.y-uZone))/uZone,0.,1.);' +
+            'float t=max(tp,bt);float s=t*t*uK;float cx=uView.x*.5;p.x=cx+(p.x-cx)*(1.-.18*s);p.y+=(tp>bt?-1.:1.)*s*uZone*.4;vT=s;' +
+            'gl_Position=vec4(p.x/uView.x*2.-1.,1.-p.y/uView.y*2.,0.,1.);}';
+          var fs = 'precision mediump float;uniform sampler2D uTex;uniform float uSplit,uDir;varying vec2 vUv;varying float vT;' +
+            'void main(){vec2 d=vec2(0.,vT*uSplit*uDir);vec4 c=texture2D(uTex,vUv),r=texture2D(uTex,vUv+d),b=texture2D(uTex,vUv-d);' +
+            'gl_FragColor=vec4(r.r,c.g,b.b,max(c.a,max(r.a,b.a)));}';
+          var pr = gl.createProgram();
+          gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+          if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl = null; glc = null; return; }
+          gl.useProgram(pr);
+          ['uRect', 'uView', 'uK', 'uZone', 'uSplit', 'uDir', 'uTex'].forEach(function (n) { glu[n] = gl.getUniformLocation(pr, n); });
+          var N = 40, v = [], ix = [];
+          for (var j = 0; j <= N; j++) for (var i = 0; i <= N; i++) v.push(i / N, j / N);
+          for (j = 0; j < N; j++) for (i = 0; i < N; i++) { var q = j * (N + 1) + i; ix.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1); }
+          gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+          var al = gl.getAttribLocation(pr, 'aUv'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+          nIdx = ix.length;
+          gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          var dd = document.querySelector('.u-defs defs'); defsHTML = dd ? dd.outerHTML : '';
+          document.body.appendChild(glc);
+        } catch (err) { gl = null; glc = null; }
+      })();
+      var ready = function (svg) { var at = +svg.getAttribute('data-in-at') || 0; return svg.classList.contains('in') && Date.now() - at > 3400; };
+      var raster = function (svg) {
+        var r = svg.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+        var w = Math.min(2048, Math.round(r.width * dpr)), h = Math.max(1, Math.round(w * r.height / r.width));
+        var c = svg.cloneNode(true), src = svg.querySelectorAll('[class]'), dst = c.querySelectorAll('[class]');
+        for (var i = 0; i < src.length; i++) {
+          /* the texture has no stylesheet: carry over what the CSS sets */
+          var cst = getComputedStyle(src[i]), st = '';
+          if (cst.opacity !== '1') st += 'opacity:' + cst.opacity + ';';
+          ['fill', 'stroke', 'stroke-dasharray', 'stroke-opacity', 'fill-opacity', 'font-family', 'font-size', 'font-weight', 'letter-spacing'].forEach(function (k) { st += k + ':' + cst.getPropertyValue(k) + ';'; });
+          dst[i].setAttribute('style', st);
+        }
+        c.setAttribute('width', w); c.setAttribute('height', h); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        c.setAttribute('color', getComputedStyle(svg).color);
+        c.insertAdjacentHTML('afterbegin', defsHTML + '<style>text{font-family:"Anonymous Pro",ui-monospace,monospace}</style>');
+        var entry = { ready: false, t: null }; tex.set(svg, entry);
+        var img = new Image();
+        img.onload = function () {
+          var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          entry.t = t; entry.ready = true;
+        };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+      };
+      var lay2 = cs.querySelector('[data-cs-layout]');
+      if (lay2) lay2.closest('figure').addEventListener('click', function () { var e = tex.get(lay2); if (e && e.t) gl.deleteTexture(e.t); tex.delete(lay2); });
+      var shown = new Set();
+      var glDraw = function (H, zone, dir) {
+        if (!gl) return;
+        var W = innerWidth, dpr = Math.min(devicePixelRatio || 1, 2);
+        if (glc.width !== Math.round(W * dpr) || glc.height !== Math.round(H * dpr)) { glc.width = Math.round(W * dpr); glc.height = Math.round(H * dpr); }
+        gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform2f(glu.uView, W, H); gl.uniform1f(glu.uK, Math.min(1, vel * 1.15)); gl.uniform1f(glu.uZone, zone);
+        gl.uniform1f(glu.uDir, dir); gl.uniform1i(glu.uTex, 0);
+        glEls.forEach(function (svg) {
+          var r = svg.getBoundingClientRect(), vis = r.bottom > 0 && r.top < H, edge = r.top < zone || r.bottom > H - zone;
+          var e = tex.get(svg);
+          if (vel > 0.04 && vis && edge && ready(svg)) {
+            if (!e) { raster(svg); return; }
+            if (!e.ready) return;
+            gl.bindTexture(gl.TEXTURE_2D, e.t);
+            gl.uniform4f(glu.uRect, r.left, r.top, r.width, r.height);
+            gl.uniform1f(glu.uSplit, 14 / Math.max(1, r.height));          /* at most 14 screen pixels of split */
+            gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
+            if (!shown.has(svg)) { svg.style.visibility = 'hidden'; shown.add(svg); }
+          } else if (shown.has(svg)) { svg.style.visibility = ''; shown.delete(svg); }
+        });
+      };
+      var glRest = function () {
+        if (!gl) return;
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        shown.forEach(function (svg) { svg.style.visibility = ''; }); shown.clear();
+      };
+      var lensEls = cs.querySelectorAll(gl ? '.cs-part h2, .cs-stats, .cs-log li, .cs-next .disp'
+                                            : '.cs-art, .cs-cover .cs-frame, .cs-part h2, .cs-stats, .cs-log li, .cs-next .disp');
       var lens = document.createElement('div');
       lens.className = 'cs-lens'; lens.setAttribute('aria-hidden', 'true');
       lens.innerHTML = '<i class="cs-lens-t"></i><i class="cs-lens-b"></i><i class="cs-grain"></i><i class="cs-vig"></i>';
       document.body.appendChild(lens);
-      var lastY = scrollY, lastT = 0, vel = 0, lraf = 0, gf = 0;
+      var lastY = scrollY, lastT = 0, vel = 0, lraf = 0, gf = 0, sdir = 1;
       var lensFrame = function (t) {
         var dt = lastT ? Math.max(8, t - lastT) : 16, y = scrollY, raw = Math.min(1, Math.abs(y - lastY) / dt / 3.2);
-        var dir = y >= lastY ? 1 : -1;
+        if (y !== lastY) sdir = y > lastY ? 1 : -1;
+        var dir = sdir;
         lastY = y; lastT = t;
         vel += (raw - vel) * (raw > vel ? 0.35 : 0.08);
         var H = innerHeight, zone = H * 0.22;
         root.style.setProperty('--lens', vel.toFixed(3));
         if (vel > 0.02 && (gf++ % 2 === 0)) lens.style.setProperty('--gx', ((Math.random() * 200) | 0) + 'px'), lens.style.setProperty('--gy', ((Math.random() * 200) | 0) + 'px');
+        glDraw(H, zone, dir);
         lensEls.forEach(function (el) {
           var r = el.getBoundingClientRect();
           if (r.bottom < 0 || r.top > H) { if (el.style.transform) { el.style.transform = ''; el.style.filter = ''; } return; }
@@ -309,7 +406,7 @@
           el.style.filter = 'drop-shadow(0 ' + (dir * d) + 'px rgba(229,101,85,.7)) drop-shadow(0 ' + (-dir * d) + 'px rgba(102,202,229,.7))';
         });
         if (vel > 0.003 || Math.abs(scrollY - lastY) > 0) lraf = requestAnimationFrame(lensFrame);
-        else { lraf = 0; lastT = 0; root.style.setProperty('--lens', '0'); }
+        else { lraf = 0; lastT = 0; root.style.setProperty('--lens', '0'); glRest(); }
       };
       addEventListener('scroll', function () { if (!lraf) { lastY = scrollY; lraf = requestAnimationFrame(lensFrame); } }, { passive: true });
     }
