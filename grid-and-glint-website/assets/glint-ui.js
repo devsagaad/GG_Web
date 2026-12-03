@@ -279,18 +279,22 @@
     /* Scroll lens, after pivenilya.com's curved screen. Scroll speed drives
        it: a gentle scroll gives a hint, a flick a strong effect, and a little
        dispersion stays on visuals at the edges at rest.
-       The visuals bend and split in WebGL (below); the edge bands blur, the
+       Every block bends and splits in WebGL (below); the edge bands blur, the
        film grain steps and the vignette deepens. Nothing on the page itself
        is moved. Off for reduced motion. */
     if (!reduce) {
       /* WebGL lens for the visuals: each finished SVG scene becomes a texture,
          and while the page moves a fixed canvas draws it on a fine mesh whose
          rows pinch toward the centre and stretch outward near the top and
-         bottom edges, with red and blue pulled apart along the scroll. At
+         bottom edges (the zone's edge is an arc, reaching further in at the
+         sides, like a curved screen), with red and blue pulled apart along the scroll. At
          rest the canvas clears and the real SVG shows again. Without WebGL
          the scenes stay as they are. */
       var gl = null, glc = null, glu = {}, nIdx = 0, tex = new Map(), defsHTML = '';
       var glEls = cs.querySelectorAll('svg.cs-svg');
+      var items = [].slice.call(glEls).concat([].slice.call(cs.querySelectorAll(
+        '.page-hero .crumbs, .page-hero h1, .page-hero .lede, .cs-spec, .cs-part .cs-k, .cs-part h2, .cs-note, .cs-join, .cs-log li, ' +
+        '.cs-stats, .cs-verdict, figcaption, .u-fmt, .cs-shipped, .page-cta, .cs-next a')).filter(function (el) { return !el.querySelector('svg.cs-svg'); }));
       (function () {
         try {
           glc = document.createElement('canvas'); glc.className = 'cs-gl'; glc.setAttribute('aria-hidden', 'true');
@@ -298,7 +302,8 @@
           if (!gl) { glc = null; return; }
           var sh = function (type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
           var vs = 'attribute vec2 aUv;uniform vec4 uRect;uniform vec2 uView;uniform float uK,uZone;varying vec2 vUv;varying float vT;' +
-            'void main(){vUv=aUv;vec2 p=uRect.xy+aUv*uRect.zw;float tp=smoothstep(0.,1.,clamp((uZone-p.y)/uZone,0.,1.));float bt=smoothstep(0.,1.,clamp((p.y-(uView.y-uZone))/uZone,0.,1.));' +
+            'void main(){vUv=aUv;vec2 p=uRect.xy+aUv*uRect.zw;float nx=(p.x/uView.x)*2.-1.;float z=uZone*(1.+.75*nx*nx);' +
+            'float tp=smoothstep(0.,1.,clamp((z-p.y)/z,0.,1.));float bt=smoothstep(0.,1.,clamp((p.y-(uView.y-z))/z,0.,1.));' +
             'float t=max(tp,bt);float s=t*t*uK;float cx=uView.x*.5;p.x=cx+(p.x-cx)*(1.-.16*s);p.y+=(tp>bt?-1.:1.)*s*uZone*.2;vT=s;' +
             'gl_Position=vec4(p.x/uView.x*2.-1.,1.-p.y/uView.y*2.,0.,1.);}';
           var fs = 'precision mediump float;uniform sampler2D uTex;uniform float uSplit,uDir;varying vec2 vUv;varying float vT;' +
@@ -341,11 +346,48 @@
       /* only a scene at rest is swapped for its snapshot, so nothing jumps:
          it has played, and the layout template is not changing format */
       var ready = function (svg) {
+        if (!(svg instanceof SVGElement)) {
+          var host = svg.closest('[data-in-at]') || svg.querySelector('[data-in-at]');
+          return host ? played(host) : document.readyState === 'complete';
+        }
         if (!played(svg)) return false;
         if (svg.hasAttribute('data-cs-layout')) return Date.now() > layoutBusy && Date.now() - (+svg.getAttribute('data-in-at') || 0) > 5600;
         return true;
       };
-      var raster = function (svg) { var entry0 = { ready: false, t: null }; tex.set(svg, entry0); fontReady.then(function () { rasterNow(svg, entry0); }); };
+      var upload = function (srcImg) {
+        var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcImg);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        return t;
+      };
+      /* Text blocks are snapshotted too (html-to-image, pinned), one at a
+         time when the page is idle, so every element can bend. */
+      var h2i = null, h2iFonts = null, queue = [], qbusy = false;
+      var loadH2i = function () {
+        if (!h2i) h2i = new Promise(function (res) {
+          var sc = document.createElement('script');
+          sc.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
+          sc.onload = function () { res(window.htmlToImage || null); }; sc.onerror = function () { res(null); };
+          document.head.appendChild(sc);
+        });
+        return h2i;
+      };
+      var pump = function () {
+        if (qbusy || !queue.length) return;
+        qbusy = true;
+        var job = queue.shift(), el = job[0], entry = job[1];
+        loadH2i().then(function (h) {
+          if (!h) return null;
+          var f = h2iFonts !== null ? Promise.resolve(h2iFonts) : h.getFontEmbedCSS(document.body).then(function (c) { h2iFonts = c; return c; }, function () { h2iFonts = ''; return ''; });
+          return f.then(function (css) { return h.toCanvas(el, { pixelRatio: Math.min(devicePixelRatio || 1, 2), fontEmbedCSS: css }); });
+        }).then(function (cv) { if (cv && cv.width) { entry.t = upload(cv); entry.ready = true; } else entry.failed = true; }, function () { entry.failed = true; })
+          .then(function () { qbusy = false; setTimeout(pump, 40); });
+      };
+      var rasterHtml = function (el) { var entry = { ready: false, t: null }; tex.set(el, entry); queue.push([el, entry]); pump(); };
+      var raster = function (el) { if (el instanceof SVGElement) rasterSvg(el); else rasterHtml(el); };
+      var rasterSvg = function (svg) { var entry0 = { ready: false, t: null }; tex.set(svg, entry0); fontReady.then(function () { rasterNow(svg, entry0); }); };
       var rasterNow = function (svg, entry) {
         var r = svg.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
         var w = Math.min(2048, Math.round(r.width * dpr)), h = Math.max(1, Math.round(w * r.height / r.width));
@@ -366,14 +408,7 @@
         c.setAttribute('color', getComputedStyle(svg).color);
         c.insertAdjacentHTML('afterbegin', defsHTML + '<style>' + fontCSS + '</style>');
         var img = new Image();
-        img.onload = function () {
-          var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-          entry.t = t; entry.ready = true;
-        };
+        img.onload = function () { entry.t = upload(img); entry.ready = true; };
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
       };
       var lay2 = cs.querySelector('[data-cs-layout]');
@@ -392,9 +427,12 @@
             })();
           });
         }, { rootMargin: '100% 0px 100% 0px' });
-        glEls.forEach(function (svg) { pre.observe(svg); });
+        items.forEach(function (el) { pre.observe(el); });
       }
       var shown = new Set(), amt = new Map(), REST = 0.2;
+      if (gl && 'MutationObserver' in window) new MutationObserver(function () {
+        glRest(); tex.forEach(function (e) { if (e.t) gl.deleteTexture(e.t); }); tex.clear(); queue = [];
+      }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
       /* Each scene has its own strength, eased: it rises to REST while the
          scene sits at the top or bottom edge (a little dispersion is kept at
          rest), adds scroll speed on top, and falls back to zero before the
@@ -406,10 +444,11 @@
         if (glc.width !== Math.round(W * dpr) || glc.height !== Math.round(H * dpr)) { glc.width = Math.round(W * dpr); glc.height = Math.round(H * dpr); }
         gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform2f(glu.uView, W, H); gl.uniform1f(glu.uZone, zone); gl.uniform1f(glu.uDir, dir); gl.uniform1i(glu.uTex, 0);
-        glEls.forEach(function (svg) {
-          var r = svg.getBoundingClientRect(), vis = r.bottom > 0 && r.top < H, edge = r.top < zone || r.bottom > H - zone;
-          var live = !!svg.querySelector('.u-ribbon'), ok = vis && edge && ready(svg), e = tex.get(svg);
-          if (ok && !e) { if (!live || vel > 0.05) raster(svg); }
+        items.forEach(function (svg) {
+          var r = svg.getBoundingClientRect(), vis = r.bottom > 0 && r.top < H, edge = r.top < zone * 1.75 || r.bottom > H - zone * 1.75;
+          var live = !(svg instanceof SVGElement) || !!svg.querySelector('.u-ribbon'), ok = vis && edge && ready(svg), e = tex.get(svg);
+          if (e && e.failed) return;
+          if (ok && !e) { if (!(svg instanceof SVGElement) || !live || vel > 0.05) raster(svg); }
           var target = ok && e && e.ready ? Math.min(1, (live ? 0 : REST) + vel * 1.1) : 0;
           var c = amt.get(svg) || 0;
           c += (target - c) * (target > c ? 0.22 : 0.12);
@@ -421,10 +460,10 @@
             gl.uniform4f(glu.uRect, r.left, r.top, r.width, r.height);
             gl.uniform1f(glu.uSplit, 14 / Math.max(1, r.height));          /* at most 14 screen pixels of split */
             gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
-            if (!shown.has(svg)) { svg.style.visibility = 'hidden'; shown.add(svg); }
+            if (!shown.has(svg)) { svg.style.opacity = '0'; shown.add(svg); }
           } else if (shown.has(svg)) {
-            svg.style.visibility = ''; shown.delete(svg); amt.set(svg, 0);
-            if (live) { svg.classList.remove('u-hold'); if (e && e.t) gl.deleteTexture(e.t); tex.delete(svg); }
+            svg.style.opacity = ''; shown.delete(svg); amt.set(svg, 0);
+            if (live && svg instanceof SVGElement) { svg.classList.remove('u-hold'); if (e && e.t) gl.deleteTexture(e.t); tex.delete(svg); }
           }
         });
         return busy;
@@ -432,7 +471,7 @@
       var glRest = function () {
         if (!gl) return;
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-        shown.forEach(function (svg) { svg.style.visibility = ''; amt.set(svg, 0); }); shown.clear();
+        shown.forEach(function (svg) { svg.style.opacity = ''; amt.set(svg, 0); }); shown.clear();
       };
       var lens = document.createElement('div');
       lens.className = 'cs-lens'; lens.setAttribute('aria-hidden', 'true');
