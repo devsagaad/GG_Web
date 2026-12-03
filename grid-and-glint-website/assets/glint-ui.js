@@ -320,7 +320,8 @@
           document.body.appendChild(glc);
         } catch (err) { gl = null; glc = null; }
       })();
-      var ready = function (svg) { var at = +svg.getAttribute('data-in-at') || 0; return svg.classList.contains('in') && Date.now() - at > 3400; };
+      var played = function (svg) { var at = +svg.getAttribute('data-in-at') || 0; return svg.classList.contains('in') && Date.now() - at > 3400; };
+      var ready = function () { return true; };
       var raster = function (svg) {
         var r = svg.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
         var w = Math.min(2048, Math.round(r.width * dpr)), h = Math.max(1, Math.round(w * r.height / r.width));
@@ -328,10 +329,14 @@
         for (var i = 0; i < src.length; i++) {
           /* the texture has no stylesheet: carry over what the CSS sets */
           var cst = getComputedStyle(src[i]), st = '';
-          if (cst.opacity !== '1') st += 'opacity:' + cst.opacity + ';';
           ['fill', 'stroke', 'stroke-dasharray', 'stroke-opacity', 'fill-opacity', 'font-family', 'font-size', 'font-weight', 'letter-spacing'].forEach(function (k) { st += k + ':' + cst.getPropertyValue(k) + ';'; });
           dst[i].setAttribute('style', st);
         }
+        /* the texture shows each scene's finished state, whether or not it has
+           played yet: only the pager's two numbers need picking */
+        var pd = played(svg);
+        c.querySelectorAll('.u-p1').forEach(function (n) { n.setAttribute('opacity', pd ? '0' : '1'); });
+        c.querySelectorAll('.u-p2').forEach(function (n) { n.setAttribute('opacity', pd ? '1' : '0'); });
         c.setAttribute('width', w); c.setAttribute('height', h); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
         c.setAttribute('color', getComputedStyle(svg).color);
         c.insertAdjacentHTML('afterbegin', defsHTML + '<style>text{font-family:"Anonymous Pro",ui-monospace,monospace}</style>');
@@ -349,6 +354,16 @@
       };
       var lay2 = cs.querySelector('[data-cs-layout]');
       if (lay2) lay2.closest('figure').addEventListener('click', function () { var e = tex.get(lay2); if (e && e.t) gl.deleteTexture(e.t); tex.delete(lay2); });
+      if (gl && 'IntersectionObserver' in window) {
+        var pre = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (!e.isIntersecting || tex.has(e.target)) return;
+            var t = e.target; pre.unobserve(t);
+            (window.requestIdleCallback || setTimeout)(function () { if (!tex.has(t)) raster(t); }, 300);
+          });
+        }, { rootMargin: '100% 0px 100% 0px' });
+        glEls.forEach(function (svg) { pre.observe(svg); });
+      }
       var shown = new Set();
       var glDraw = function (H, zone, dir) {
         if (!gl) return;
@@ -384,7 +399,7 @@
       document.body.appendChild(lens);
       var lastY = scrollY, lastT = 0, vel = 0, lraf = 0, gf = 0, sdir = 1;
       var lensFrame = function (t) {
-        var dt = lastT ? Math.max(8, t - lastT) : 16, y = scrollY, raw = Math.min(1, Math.abs(y - lastY) / dt / 3.2);
+        var dt = lastT ? Math.max(8, t - lastT) : 16, y = scrollY, jump = Math.abs(y - lastY), raw = Math.min(1, jump / dt / 4.5);
         if (y !== lastY) sdir = y > lastY ? 1 : -1;
         var dir = sdir;
         lastY = y; lastT = t;
@@ -392,7 +407,9 @@
         var H = innerHeight, zone = H * 0.22;
         root.style.setProperty('--lens', vel.toFixed(3));
         if (vel > 0.02 && (gf++ % 2 === 0)) lens.style.setProperty('--gx', ((Math.random() * 200) | 0) + 'px'), lens.style.setProperty('--gy', ((Math.random() * 200) | 0) + 'px');
-        glDraw(H, zone, dir);
+        /* the canvas follows a frame behind the page: on a big single jump
+           (a wheel tick without smooth scrolling) show the real scenes instead */
+        if (jump > H * 0.12) glRest(); else glDraw(H, zone, dir);
         lensEls.forEach(function (el) {
           var r = el.getBoundingClientRect();
           if (r.bottom < 0 || r.top > H) { if (el.style.transform) { el.style.transform = ''; el.style.filter = ''; } return; }
@@ -408,7 +425,9 @@
         if (vel > 0.003 || Math.abs(scrollY - lastY) > 0) lraf = requestAnimationFrame(lensFrame);
         else { lraf = 0; lastT = 0; root.style.setProperty('--lens', '0'); glRest(); }
       };
-      addEventListener('scroll', function () { if (!lraf) { lastY = scrollY; lraf = requestAnimationFrame(lensFrame); } }, { passive: true });
+      /* lastY is not reset here: a wheel tick has already moved the page when
+         this fires, and that jump is exactly the movement to measure. */
+      addEventListener('scroll', function () { if (!lraf) lraf = requestAnimationFrame(lensFrame); }, { passive: true });
     }
     var rail = cs.querySelector('.cs-rail');
     if (rail && 'IntersectionObserver' in window) {
