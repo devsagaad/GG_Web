@@ -243,6 +243,15 @@ def person(a):
             "worksFor": {"@id": f"{ORIGIN}/#org"}, "sameAs": [a["linkedin"]]}
 
 
+def home_offers():
+    """The OfferCatalog from index.html's ProfessionalService (the one source for starting prices)."""
+    for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', HOME.read_text(), re.S):
+        for node in json.loads(block).get("@graph", []):
+            if "hasOfferCatalog" in node:
+                return {**node["hasOfferCatalog"], "provider": ORG}
+    fail("index.html has no hasOfferCatalog to copy onto /pricing")
+
+
 def schema(meta, main, authors):
     url = f"{ORIGIN}/{meta['path']}"
     crumbs = [{"@type": "ListItem", "position": 1, "name": "Home", "item": f"{ORIGIN}/"}]
@@ -263,6 +272,9 @@ def schema(meta, main, authors):
         graph.append({"@type": "Service", "@id": f"{url}#service", "name": s["name"], "serviceType": s["serviceType"],
                       "description": s["description"], "url": url, "provider": ORG,
                       "areaServed": [{"@type": "City", "name": "Quezon City"}, {"@type": "AdministrativeArea", "name": "Metro Manila"}]})
+    if meta.get("offers"):
+        # The page's prices as an OfferCatalog, copied from the home page's ProfessionalService so the two cannot disagree.
+        graph.append({"@id": f"{url}#offers", **home_offers()})
     qs = faq_from(main)
     if qs:
         graph.append({"@type": "FAQPage", "@id": f"{url}#faq", "mainEntity": qs})
