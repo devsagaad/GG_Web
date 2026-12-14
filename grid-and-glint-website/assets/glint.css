@@ -615,6 +615,11 @@ body:has(.brief-wrap) .foot-cta { display: none; }
 .ptab tbody th { font-weight: 700; color: var(--fg); white-space: nowrap; }
 .ptab td { color: var(--fg-2); }
 .ptab .amt { color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The same table inside a journal post: the prose column is already indented,
+   and post tables have long row labels, so they wrap instead of scrolling. */
+.prose .ptab { margin: 24px 0 0; }
+.prose .ptab table { min-width: 560px; }
+.prose .ptab tbody th { white-space: normal; min-width: 9em; }
 .ph { margin: 48px 0 16px 25%; font-size: 18px; line-height: 26px; }
 .incl { margin: 0 0 0 25%; padding: 0; list-style: none; columns: 2; column-gap: 32px; border-top: 1px solid var(--rule); }
 .incl li { break-inside: avoid; padding: 12px 0; border-bottom: 1px solid var(--rule); color: var(--fg-2); font-size: 15px; line-height: 24px; }
