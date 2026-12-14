@@ -105,7 +105,7 @@ generated too.
   collection; each author has a page at `/authors/<slug>`. The Person `@id` is
   `https://www.gridandglint.com/authors/<slug>#person` everywhere it appears.
 - **Post and author pages carry microdata** in both builds. Since 2026-11-19 the
-  Webflow **Work** and **Authors** templates also carry JSON-LD in their page
+  Webflow **Work**, **Authors** and (since 2026-12-14) **Journal** templates also carry JSON-LD in their page
   head custom code, filled from CMS fields (see the gotchas); the static build
   does not emit those two blocks yet. The microdata has no `itemid`, so the two
   never disagree about an `@id`.
