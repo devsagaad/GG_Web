@@ -149,12 +149,12 @@ Prices and terms come from the user's approved Offer and Client Routes pages
 
 | Offer | From | Timeline |
 |---|---|---|
-| Brand experience (`/brand-experience`; packaging, print, signage, sensory add-ons quoted per piece) | ₱45,000 | 4 to 6 weeks for the core |
-| Webflow website | ₱65,000, client pays Webflow hosting (Premium plan: about ₱1,800 a month billed yearly or ₱2,800 monthly, with VAT; checked 2026-12-14 at ₱64.05/USD) | 6 to 10 weeks |
-| Launch (brand + website) | ₱95,000 | about 12 weeks |
-| Custom Systems (`/systems`) | ₱350,000 + server | set in the Product Spec |
-| Full Build (Launch + one Custom System) | ₱445,000 + server | Launch + Product Spec |
-| Monthly support / Custom Systems care | ₱8,000–15,000 a month / from ₱15,000 a month | 3-month minimum |
+| Brand experience (`/brand-experience`; packaging, print, signage, sensory add-ons quoted per piece) | ₱44,760 | 4 to 6 weeks for the core |
+| Webflow website | ₱64,880, client pays Webflow hosting (Premium plan: about ₱1,800 a month billed yearly or ₱2,800 monthly, with VAT; checked 2026-12-14 at ₱64.05/USD) | 6 to 10 weeks |
+| Launch (brand + website) | ₱94,760 | about 12 weeks |
+| Custom Systems (`/systems`) | ₱348,960 + server | set in the Product Spec |
+| Full Build (Launch + one Custom System) | ₱443,720 + server | Launch + Product Spec |
+| Monthly support / Custom Systems care | ₱7,840–14,760 a month / from ₱14,880 a month | 3-month minimum |
 
 - **Custom Systems** is one service; booking, RSVP, staff records, a site
   assistant and lead triage are examples only. Do not name HRIS or LMS until
@@ -182,7 +182,7 @@ Prices and terms come from the user's approved Offer and Client Routes pages
   lawyer with the terms.
 - Lunamoury is live (lunamoury.com) and on the site as a case study since 2026-12-02, presented as a project. It is not in the homepage "Trusted by" logo strip.
 - **Two rounds of revisions** per stage are included; each extra round is
-  ₱3,000.
+  ₱2,940.
 - The studio is a **"brand, web and AI studio"** in running copy. The hero tag
   reads "Brand, Webflow & AI studio in Quezon City" and the home title is
   "Grid and Glint: Brand, Webflow & AI Studio in Quezon City" (SEO, approved

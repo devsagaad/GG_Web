@@ -170,7 +170,7 @@
     'Can you build us a chatbot?': 'Yes. We build assistants like this one, connected to your content and your CRM, in your brand voice, with a person reviewing what matters. Each build is scoped before it starts, and your Product Spec sets the timeline.',
     'How long does a website take?': 'Most sites take 6 to 10 weeks: two for the system, the rest for design and build. Identity plus website runs about 12.',
     'Do you build in Webflow?': 'Yes. We set up your design tokens as Webflow variables and build a CMS your team can edit without us.',
-    'What does it cost?': 'Brand identity starts at \u20b145,000, a Webflow website at \u20b165,000, and both together at \u20b195,000. Custom Systems start at \u20b1350,000 plus the server. Your exact price is in the written proposal we send within 48 hours of our first call.'
+    'What does it cost?': 'Brand identity starts at \u20b144,760, a Webflow website at \u20b164,880, and both together at \u20b194,760. Custom Systems start at \u20b1348,960 plus the server. Your exact price is in the written proposal we send within 48 hours of our first call.'
   };
   function setOpen(o) { panel.hidden = !o; launch.setAttribute('aria-expanded', String(o)); if (!o) launch.focus(); }
   launch.addEventListener('click', function () { setOpen(panel.hidden); });
